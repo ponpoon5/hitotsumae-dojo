@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ひとつ前道場</title>
+<meta name="theme-color" content="#f3f6f9">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ひとつ前道場">
+<meta name="claude:search" content="スマホで遊ぶ5分間のワーキングメモリ訓練ゲーム。少し前に出た計算の答えや光ったマスを思い出して答えるNバック課題、耳で聞く計算、札の入れ替え追跡、ペアめくり、動く玉を目で追う課題、逆の順に答える課題、箱の中身を数え続ける課題、文を読みながらことばを覚える課題速く計算する課題、色と文字の食いちがいに答える課題、息抜きのパズルなど19種類があり、成績に応じて難しさが上下する。方眼ノートに赤鉛筆で丸つけをする見た目。脳トレ、Nバック、記憶力トレーニング。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* 方眼ノートに紺のインクで書き、赤鉛筆で丸をつける。1画面・縦持ち・親指で届く下半分に操作を集める */
+  --paper:#f3f6f9; --grid:#d3deea; --ink:#17233f; --graphite:#5d6880;
+  --pencil:#e0452f; --marker:#ffe36e; --card:#ffffff;
+  --display:"Yusei Magic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;
+  --body:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{
+  background:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6;
+  display:flex;justify-content:center;
+}
+#app{width:100%;max-width:480px;height:100%;display:flex;flex-direction:column;padding:16px 16px 20px}
+.screen{display:none;flex-direction:column;gap:14px;height:100%;min-height:0}
+.screen.on{display:flex}
+h1{font-family:var(--display);font-weight:400;font-size:34px;line-height:1.2;margin:6px 0 0;text-wrap:balance}
+h1 span{color:var(--pencil)}
+.lead{margin:0;color:var(--graphite);font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--pencil);outline-offset:2px}
+
+/* ホーム */
+#home{overflow:auto;padding-right:6px}
+.menu{display:flex;flex-direction:column;gap:10px}
+.game{flex:none}
+.grp{flex:none;margin:10px 0 0;font-family:var(--display);font-weight:400;font-size:19px;line-height:1.3;border-bottom:2px solid var(--pencil);padding-bottom:3px}
+.grp:first-child{margin-top:0}
+.grp small{display:block;font-family:var(--body);font-size:12px;color:var(--graphite)}
+.spark{grid-column:1/-1;display:block;width:100%;height:30px;margin-top:4px}
+.spark polyline,.chart polyline{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.spark circle,.chart circle{fill:var(--pencil)}
+.chartbox{background:var(--card);border:2px solid var(--ink);border-radius:6px;padding:8px 10px 6px}
+.chartbox p{margin:0;font-size:12px;color:var(--graphite);display:flex;justify-content:space-between}
+.chart{display:block;width:100%;height:70px}
+.chart line{stroke:var(--grid);stroke-width:1}
+.game{display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;background:var(--card);
+  border:2px solid var(--ink);border-radius:6px;padding:12px 14px;box-shadow:4px 4px 0 var(--ink)}
+.game:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.game b{font-family:var(--display);font-weight:400;font-size:22px}
+.game small{grid-column:1;color:var(--graphite);font-size:13px;line-height:1.45}
+.game .lv{grid-row:1/span 2;grid-column:2;align-self:center;text-align:center;font-family:var(--display);font-size:13px;color:var(--graphite)}
+.game .lv i{display:block;font-style:normal;font-size:34px;line-height:1;color:var(--pencil)}
+.week{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--graphite);flex-wrap:wrap}
+.week .d{width:26px;height:26px;border:1.5px solid var(--graphite);border-radius:50%;display:grid;place-items:center;font-size:11px}
+.week .d.done{border-color:var(--pencil);color:var(--pencil);font-weight:700}
+.note{font-size:12px;color:var(--graphite);margin:0}
+
+/* プレイ */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:var(--display)}
+.bar .t{font-size:24px;font-variant-numeric:tabular-nums}
+.bar .n{font-size:15px;color:var(--graphite)}
+.quit{font-size:13px;color:var(--graphite);border:1.5px solid var(--graphite);border-radius:4px;padding:4px 10px;font-family:var(--body)}
+.stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;position:relative}
+.prompt{font-size:15px;color:var(--graphite);text-align:center;min-height:1.6em}
+.prompt b{color:var(--pencil)}
+.problem{font-family:var(--display);font-size:64px;line-height:1.1;background:var(--card);border:2px solid var(--ink);
+  border-radius:6px;padding:18px 26px;min-width:240px;text-align:center;font-variant-numeric:tabular-nums}
+.problem.end{font-size:20px;color:var(--graphite);border-style:dashed}
+.mark{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-family:var(--display);
+  font-size:150px;color:var(--pencil);opacity:0}
+.mark.show{opacity:.9}
+.dots{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;max-width:300px}
+.dots i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--graphite)}
+.dots i.ok{background:var(--pencil);border-color:var(--pencil)}
+.dots i.ng{background:var(--graphite)}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.pad button,.big{font-family:var(--display);font-size:28px;background:var(--card);border:2px solid var(--ink);border-radius:6px;
+  height:60px;box-shadow:3px 3px 0 var(--ink)}
+.pad button:active,.big:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.pad button:disabled{opacity:.3;box-shadow:none}
+.big,.pad button.big{width:100%;font-size:22px;background:var(--ink);color:#fff;box-shadow:3px 3px 0 var(--pencil)}
+.cells{display:grid;gap:8px;width:min(100%,330px,100vh - 250px);width:min(100%,330px,100dvh - 250px)}
+.cells button{aspect-ratio:1;background:var(--card);border:2px solid var(--ink);border-radius:6px;font-family:var(--display);font-size:30px}
+.cells button.lit{background:var(--marker)}
+.cells button.back{background:var(--ink);color:var(--ink)}
+.cells button.hit{background:var(--marker)}
+.cells button.miss{background:var(--pencil);color:#fff}
+.cells button.blank{border-style:dashed;border-color:var(--grid);background:transparent}
+.cells button.blank.back{border-style:solid;border-color:var(--ink);background:var(--ink)}
+.limit{width:min(100%,240px);height:7px;border:1.5px solid var(--graphite);border-radius:4px;overflow:hidden}
+.limit i{display:block;height:100%;width:100%;background:var(--graphite)}
+.problem.ear{font-size:20px;color:var(--ink)}
+.problem.ear.seen{font-size:48px}
+.peek{font-size:13px;color:var(--graphite);text-decoration:underline;padding:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big.alt{background:var(--card);color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.swaprow{position:relative;width:min(100%,330px);height:150px}
+.card{position:absolute;top:35px;height:80px;background:var(--card);border:2px solid var(--ink);border-radius:6px;font-family:var(--display);font-size:26px;padding:0;overflow:hidden}
+.card.lit{background:var(--marker)}
+.card.pick{background:var(--marker);border-style:dashed}
+.card.miss{background:var(--pencil);color:#fff}
+.sentence{background:var(--card);border:2px solid var(--ink);border-radius:6px;padding:14px 18px;font-size:20px;text-align:center;width:100%}
+.keep{font-family:var(--display);font-size:40px;color:var(--pencil);line-height:1.2}
+.choices{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.choices button{font-family:var(--display);font-size:20px;background:var(--card);border:2px solid var(--ink);border-radius:6px;padding:8px 14px;box-shadow:3px 3px 0 var(--ink)}
+.choices button:disabled{background:var(--marker);box-shadow:none}
+.arena{position:relative;width:min(100%,330px,100vh - 250px);width:min(100%,330px,100dvh - 250px);aspect-ratio:1;background:var(--card);border:2px solid var(--ink);border-radius:6px;overflow:hidden}
+.ball{position:absolute;border-radius:50%;background:var(--ink);border:2px solid var(--ink);padding:0}
+.ball.lit{background:var(--marker)}
+.ball.pick{background:var(--marker);border-style:dashed}
+.ball.miss{background:var(--pencil);border-color:var(--pencil)}
+.ball.num{background:var(--card);color:var(--ink);font-family:var(--display);font-size:17px;display:grid;place-items:center}
+.ball.num.lit{background:var(--marker)}
+.ball.num.miss{background:var(--pencil);color:#fff}
+.problem.small{font-size:38px;padding:14px 8px;min-width:0;width:100%}
+.stack{display:grid;gap:10px}
+.stack .big{height:66px;font-size:26px;font-variant-numeric:tabular-nums}
+.tally{display:flex;gap:8px;justify-content:center;width:100%}
+.box{flex:1;max-width:64px;border:2px solid var(--ink);border-radius:6px;background:var(--card);text-align:center;font-family:var(--display);padding:4px 0}
+.box b{display:block;font-weight:400;font-size:22px;line-height:1.3}
+.box span{display:block;font-size:28px;line-height:1.3}
+.box.lit{background:var(--marker)}
+.between{background:var(--card);border:2px solid var(--ink);border-radius:6px;padding:18px;text-align:center;width:100%}
+.between .score{font-family:var(--display);font-size:44px;line-height:1.2}
+.between .move{font-family:var(--display);font-size:20px;color:var(--pencil)}
+
+/* 結果 */
+.stamp{align-self:center;font-family:var(--display);color:var(--pencil);border:4px double var(--pencil);border-radius:50%;
+  width:150px;height:150px;display:grid;place-items:center;text-align:center;font-size:24px;line-height:1.25;transform:rotate(-8deg)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:2px solid var(--ink);font-variant-numeric:tabular-nums}
+th,td{padding:6px 10px;border-bottom:1px solid var(--grid);text-align:right;font-size:14px}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:700;color:var(--graphite);font-size:12px}
+.rows{overflow:auto;min-height:0}
+@media (prefers-reduced-motion:no-preference){.mark{transition:opacity .12s}}
+@media (max-height:620px){.problem{font-size:48px;padding:10px 20px}.pad button,.big{height:50px}h1{font-size:28px}.stamp{width:104px;height:104px;font-size:18px}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <section class="screen on" id="home">
+    <h1>ひとつ<span>前</span>道場</h1>
+    <p class="lead">いま見ているものを覚えながら、少し前のものを答える。1回5分。</p>
+    <div class="week" id="week"></div>
+    <div class="menu" id="menu"></div>
+    <p class="note" id="note">成績はこの端末のブラウザに残ります。</p>
+  </section>
+
+  <section class="screen" id="play">
+    <div class="bar">
+      <span class="t" id="time">5:00</span>
+      <span class="n" id="level"></span>
+      <button class="quit" id="quit" type="button">やめる</button>
+    </div>
+    <div class="stage" id="stage"></div>
+    <div id="controls"></div>
+  </section>
+
+  <section class="screen" id="result">
+    <h1>きょうの<span>5分</span></h1>
+    <div class="stamp" id="stamp"></div>
+    <p class="lead" id="summary"></p>
+    <div class="chartbox" id="chartbox"></div>
+    <div class="rows"><table id="rounds"></table></div>
+    <button class="big" id="again" type="button">もどる</button>
+  </section>
+
+</div>
+<script>
+'use strict';
+const KEY = 'hitotsumae-dojo-v1';
+const SESSION_SEC = 300;
+const GAMES = {
+  calc:  {name:'おくれ算', how:'計算を1問ずつ見て、Nつ前の問題の答えを押す。', min:1, max:9, start:1, unit:'つ前'},
+  ear:   {name:'聞きおくれ算', how:'読み上げられる計算を耳で聞いて、Nつ前の答えを押す。音を出して遊ぶ。', min:1, max:9, start:1, unit:'つ前'},
+  grid:  {name:'おくれマス', how:'光ったマスを覚えて、Nつ前に光ったマスを押す。', min:1, max:9, start:1, unit:'つ前'},
+  sym:   {name:'おなじ記号', how:'記号を1つずつ見て、Nつ前と同じかちがうかを答える。', min:1, max:9, start:1, unit:'つ前'},
+  order: {name:'小さい順めくり', how:'数字の場所を覚えて、全部のマスが伏せられたあと小さい順に押す。', min:3, max:12, start:4, unit:'個', trial:true},
+  swap:  {name:'入れ替え追い', how:'印のついた札が入れ替わるのを目で追い、最後にどこにあるか押す。段が上がると印が増え、記号の区別も要る。', min:1, max:12, start:2, unit:'段', trial:true},
+  mot:   {name:'動く玉追い', how:'印のついた玉を覚え、同じ見た目で動き回るのを目で追って、止まったら印の玉を選ぶ。', min:1, max:10, start:2, unit:'段', trial:true},
+  pair:  {name:'ペアめくり', how:'伏せた札を2枚ずつめくり、同じ記号を少ない回数でそろえる。', min:3, max:10, start:4, unit:'組'},
+  rev:   {name:'逆さ押し', how:'順に光るマスを覚えて、逆の順に押す。', min:2, max:9, start:3, unit:'個', trial:true},
+  digit: {name:'逆さ数字', how:'1つずつ出る数字を覚えて、逆の順に押す。', min:2, max:10, start:3, unit:'けた', trial:true},
+  tally: {name:'かぞえ持ち', how:'箱の数が増えたり減ったりするのを見て、それぞれの箱の中身を頭の中で数え続ける。', min:1, max:10, start:2, unit:'段', trial:true},
+  fast:  {name:'はや算', how:'計算を時間内にどんどん解く。段が上がると式がむずかしくなる。', min:1, max:10, start:2, unit:'段'},
+  cmp:   {name:'どっちが大きい', how:'2つの式を見くらべて、大きいほうをすばやく押す。', min:1, max:8, start:2, unit:'段'},
+  trail: {name:'順つなぎ', how:'ばらばらに並んだ数字を1から順に、時間内に押していく。段が上がると数字とかなを交互に押す。', min:1, max:10, start:2, unit:'段'},
+  ink:   {name:'色よみ', how:'色の名前が別の色で書かれて出る。文字ではなく、書かれている色を答える。', min:1, max:8, start:2, unit:'段'},
+  mid:   {name:'まんなかの向き', how:'並んだ矢印のうち、まんなかの1つの向きだけを答える。まわりにつられない。', min:1, max:8, start:2, unit:'段'},
+  lights:{name:'あかり消し', how:'押すと上下左右も切りかわる。光っているマスを全部消す。時間の限りなし。', min:1, max:8, start:1, unit:'段'},
+  slide: {name:'すべらせ並べ', how:'空きマスにとなりの札をすべらせて、1から順に並べる。時間の限りなし。', min:1, max:6, start:1, unit:'段'},
+  word:  {name:'ことば持ち', how:'文が正しいか答えながら、赤いことばを出た順に覚える。文をまちがえると不正解。', min:2, max:8, start:2, unit:'語', trial:true},
+};
+/* 最初の画面での並び。目的ごとにまとめる（ゲームを足したら、どれかの keys に入れる。入れ忘れは「そのほか」に出る） */
+const GROUPS = [
+  {name:'おくれて答える', aim:'新しいものを入れながら、少し前のものを保つ', keys:['calc','ear','grid','sym']},
+  {name:'並べ直す・書き換える', aim:'覚えたものを頭の中で動かす', keys:['rev','digit','tally']},
+  {name:'目で追う', aim:'いくつものものに同時に注意を配る', keys:['swap','mot']},
+  {name:'場所を覚える', aim:'見た配置をそのまま保つ', keys:['order','pair']},
+  {name:'しながら覚える', aim:'別の作業をこなしつつ保つ', keys:['word']},
+  {name:'すばやくこなす', aim:'覚えるのではなく、速く正確に処理する', keys:['fast','cmp','trail']},
+  {name:'つられない', aim:'出やすい答えをおさえて、決まりどおりに答える', keys:['ink','mid']},
+  {name:'ひと休み', aim:'時間に追われずに、じっくり解く', keys:['lights','slide']},
+];
+const $ = id => document.getElementById(id);
+const rnd = n => Math.floor(Math.random() * n);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- 保存 ---------- */
+let save = {lv:{}, best:{}, days:{}, hist:{}};
+function loadSave(extra){
+  try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e){ $('note').textContent = 'この環境では成績を残せません。'; }
+  if (extra && extra.lv) Object.assign(save, extra);
+  save.hist = save.hist || {};
+  for (const g in GAMES){ save.lv[g] = save.lv[g] || GAMES[g].start; save.best[g] = save.best[g] || save.lv[g]; save.hist[g] = save.hist[g] || {}; }
+}
+function store(){ try { localStorage.setItem(KEY, JSON.stringify(save)); } catch(e){} }
+const dayKey = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+
+/* ---------- 推移（その日の終わりの難しさを日ごとに1点） ---------- */
+function histPoints(g){
+  const h = save.hist[g] || {};
+  return Object.keys(h).sort().slice(-30).map(k => ({day: k, lv: h[k]}));
+}
+function lineSvg(g, cls, W, H){
+  const pts = histPoints(g); if (pts.length < 2) return '';
+  const G = GAMES[g], lo = G.min, hi = Math.max(G.min + 2, ...pts.map(p => p.lv)), pad = 5;
+  const x = i => pad + i * (W - pad * 2) / (pts.length - 1);
+  const y = v => H - pad - (v - lo) * (H - pad * 2) / (hi - lo);
+  const last = pts[pts.length - 1];
+  return `<svg class="${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${G.name}の難しさの推移">` +
+    (cls === 'chart' ? `<line x1="0" y1="${y(lo)}" x2="${W}" y2="${y(lo)}"/><line x1="0" y1="${y(hi)}" x2="${W}" y2="${y(hi)}"/>` : '') +
+    `<polyline points="${pts.map((p, i) => x(i).toFixed(1) + ',' + y(p.lv).toFixed(1)).join(' ')}"/>` +
+    `<circle cx="${x(pts.length - 1).toFixed(1)}" cy="${y(last.lv).toFixed(1)}" r="3.5"/></svg>`;
+}
+
+/* ---------- 音 ---------- */
+let ac = null;
+function beep(ok){
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = ok ? 880 : 196; o.type = ok ? 'sine' : 'square';
+    g.gain.setValueAtTime(0.06, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.14);
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.15);
+  } catch(e){}
+}
+
+/* ---------- 画面切り替え ---------- */
+function show(id){ for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); }
+
+function renderHome(){
+  const menu = $('menu'); menu.innerHTML = '';
+  const listed = GROUPS.flatMap(x => x.keys), rest = Object.keys(GAMES).filter(g => !listed.includes(g));
+  const groups = rest.length ? GROUPS.concat([{name:'そのほか', aim:'', keys: rest}]) : GROUPS;
+  for (const grp of groups) for (const g of grp.keys){
+    if (!GAMES[g]) continue;
+    if (g === grp.keys[0]){
+      const h = document.createElement('h2'); h.className = 'grp';
+      h.innerHTML = `${grp.name}<small>${grp.aim}</small>`; menu.appendChild(h);
+    }
+    const G = GAMES[g], b = document.createElement('button');
+    b.className = 'game'; b.type = 'button';
+    b.innerHTML = `<b>${G.name}</b><span class="lv"><i>${save.lv[g]}</i>${G.unit}<br>最高 ${save.best[g]}</span><small>${G.how}</small>${lineSvg(g, 'spark', 300, 30)}`;
+    b.addEventListener('click', () => startSession(g));
+    menu.appendChild(b);
+  }
+  const week = $('week'); week.innerHTML = '';
+  const today = new Date(); let streak = 0;
+  for (let i = 6; i >= 0; i--){
+    const d = new Date(today); d.setDate(today.getDate() - i);
+    const el = document.createElement('span');
+    el.className = 'd' + (save.days[dayKey(d)] ? ' done' : '');
+    el.textContent = save.days[dayKey(d)] ? '○' : d.getDate();
+    week.appendChild(el);
+  }
+  for (let i = 0; i < 400; i++){
+    const d = new Date(today); d.setDate(today.getDate() - i);
+    if (save.days[dayKey(d)]) streak++; else if (i > 0) break;
+  }
+  const t = document.createElement('span'); t.textContent = streak ? `${streak}日つづいています` : 'きょうはまだです';
+  week.appendChild(t);
+  show('home');
+}
+
+/* ---------- セッション（5分） ---------- */
+let S = null;       // {game, left, rounds, startLv, running}
+let R = null;       // いまの回
+let locked = false;
+let ticker = null;
+
+function startSession(game){
+  S = {game, left: SESSION_SEC, rounds: [], startLv: save.lv[game], running: false};
+  show('play'); $('quit').textContent = 'やめる'; quitArmed = false;
+  clearInterval(ticker);
+  let last = Date.now();
+  ticker = setInterval(() => {
+    const now = Date.now();
+    if (S && S.running) S.left = Math.max(0, S.left - (now - last) / 1000);
+    last = now; drawTime();
+  }, 200);
+  startRound();
+}
+function drawTime(){
+  if (!S) return;
+  const s = Math.ceil(S.left);
+  $('time').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+let quitArmed = false;
+$('quit').addEventListener('click', () => {
+  if (!quitArmed){ quitArmed = true; $('quit').textContent = 'もう一度で中断'; setTimeout(() => { quitArmed = false; $('quit').textContent = 'やめる'; }, 2500); return; }
+  endSession();
+});
+
+function startRound(){
+  const g = S.game, lv = save.lv[g];
+  $('level').textContent = `${GAMES[g].name}　${lv}${GAMES[g].unit}`;
+  locked = false; S.running = true;
+  $('controls').innerHTML = '';
+  ({calc: startCalc, ear: n => startCalc(n, true), grid: startGrid, sym: startSym, order: startOrder, swap: startSwap, pair: startPair, word: startWord, rev: startRev, digit: startDigit, tally: startTally, mot: startMot, fast: startFast, cmp: startCmp, trail: startTrail, ink: startInk, mid: startMid, lights: startLights, slide: startSlide})[g](lv);
+}
+
+function endRound(correct, total){
+  clearLimit(); S.running = false;
+  const g = S.game, G = GAMES[g], lv = save.lv[g], acc = correct / total;
+  let next = lv;
+  if (G.trial){ if (correct >= total - 1) next++; else if (correct <= total - 3) next--; }
+  else { if (acc >= 0.85) next++; else if (acc < 0.6) next--; }
+  next = Math.min(G.max, Math.max(G.min, next));
+  S.rounds.push({lv, correct, total});
+  save.lv[g] = next; save.best[g] = Math.max(save.best[g], next); store();
+  const over = S.left <= 0;
+  const move = next > lv ? `あがりました → ${next}${G.unit}` : next < lv ? `さがりました → ${next}${G.unit}` : `そのまま ${lv}${G.unit}`;
+  $('stage').innerHTML = `<div class="between"><div class="prompt">${lv}${G.unit}の結果</div><div class="score">${correct} / ${total}</div><div class="move">${move}</div></div>`;
+  $('controls').innerHTML = `<button class="big" type="button" id="go">${over ? '結果を見る' : 'つぎの回へ'}</button>`;
+  $('go').addEventListener('click', () => over ? endSession() : startRound());
+}
+
+function endSession(){
+  clearInterval(ticker); clearLimit();
+  const g = S.game, G = GAMES[g], used = Math.round(SESSION_SEC - S.left);
+  if (S.rounds.length){ const k = dayKey(new Date()); save.days[k] = (save.days[k] || 0) + used; save.hist[g][k] = save.lv[g]; store(); }
+  const c = S.rounds.reduce((a, r) => a + r.correct, 0), t = S.rounds.reduce((a, r) => a + r.total, 0);
+  const up = save.lv[g] - S.startLv;
+  $('stamp').innerHTML = !S.rounds.length ? 'また<br>あした' : up > 0 ? 'よく<br>のびた' : S.left <= 0 ? '5分<br>やりきり' : 'ここまで';
+  $('summary').textContent = S.rounds.length
+    ? `${G.name}を${Math.floor(used / 60)}分${used % 60}秒。正答 ${c} / ${t}。${S.startLv}${G.unit} から ${save.lv[g]}${G.unit} へ。`
+    : '1回も終わらないうちに中断しました。';
+  $('rounds').innerHTML = '<tr><th>回</th><th>むずかしさ</th><th>正答</th></tr>' +
+    S.rounds.map((r, i) => `<tr><td>${i + 1}</td><td>${r.lv}${G.unit}</td><td>${r.correct} / ${r.total}</td></tr>`).join('');
+  const pts = histPoints(g), cb = $('chartbox');
+  cb.style.display = pts.length < 2 ? 'none' : '';
+  if (pts.length >= 2){
+    const md = k => +k.slice(5, 7) + '/' + +k.slice(8);
+    cb.innerHTML = `<p><span>これまでの${G.name}（遊んだ日ごと）</span><span>最高 ${save.best[g]}${G.unit}</span></p>` + lineSvg(g, 'chart', 300, 70) +
+      `<p><span>${md(pts[0].day)}</span><span>${md(pts[pts.length - 1].day)}</span></p>`;
+  }
+  S = null; show('result');
+}
+$('again').addEventListener('click', renderHome);
+
+/* 答える時間の限り（秒）。止まって唱え直せないようにする。切れたら不正解で先へ進む */
+const LIMIT = {calc: 7, ear: 9, grid: 5, sym: 5, word: 6};
+let limitTimer = null;
+function clearLimit(){ clearTimeout(limitTimer); limitTimer = null; }
+function startLimit(sec, onTimeout){
+  clearLimit();
+  const bar = document.createElement('div'); bar.className = 'limit'; bar.innerHTML = '<i></i>';
+  $('stage').appendChild(bar);
+  try { bar.firstChild.animate([{width: '100%'}, {width: '0%'}], {duration: sec * 1000, fill: 'forwards'}); } catch(e){}
+  const my = R;
+  limitTimer = setTimeout(() => { limitTimer = null; if (S && R === my && !locked) onTimeout(); }, sec * 1000);
+}
+
+/* 丸つけ */
+function mark(ok, then){
+  locked = true; beep(ok);
+  const m = document.querySelector('.mark');
+  if (m){ m.textContent = ok ? '○' : '✕'; m.classList.add('show'); }
+  setTimeout(() => { if (m) m.classList.remove('show'); locked = false; then(); }, ok ? 260 : 480);
+}
+function dotsHtml(res, total){
+  let h = '';
+  for (let i = 0; i < total; i++) h += `<i class="${res[i] === true ? 'ok' : res[i] === false ? 'ng' : ''}"></i>`;
+  return `<div class="dots">${h}</div>`;
+}
+
+/* ---------- おくれ算（計算のNバック） ---------- */
+function say(t){
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace('+', 'たす').replace('−', 'ひく')); u.lang = 'ja-JP'; u.rate = 1.05; speechSynthesis.speak(u); } catch(e){}
+}
+function makeProblem(prev, ear){
+  for (;;){
+    const k = ear ? rnd(8) : rnd(10); let text, ans;
+    if (k < 4){ ans = rnd(10); const a = rnd(ans + 1); text = `${a} + ${ans - a}`; }
+    else if (k < 8){ ans = rnd(10); const b = 1 + rnd(9); text = `${ans + b} − ${b}`; }
+    else if (k < 9){ const pairs = [[1,7],[2,3],[2,4],[3,3],[1,9],[4,2],[3,2],[1,5]]; const p = pairs[rnd(pairs.length)]; ans = p[0] * p[1]; text = `${p[0]} × ${p[1]}`; }
+    else { ans = 1 + rnd(9); const b = 2 + rnd(8); text = `${ans * b} ÷ ${b}`; }
+    if (!prev || prev.text !== text) return {text, ans};
+  }
+}
+function startCalc(n, ear){
+  const total = 15, seq = []; for (let i = 0; i < total; i++) seq.push(makeProblem(seq[i - 1], ear));
+  R = {n, total, seq, step: 0, res: [], ear: !!ear && ('speechSynthesis' in window)};
+  $('controls').innerHTML = '<div class="pad" id="pad"></div>';
+  drawCalc();
+}
+function drawCalc(){
+  const {n, total, seq, step, res} = R;
+  if (step >= total + n) return endRound(res.filter(Boolean).length, total);
+  const showing = step < total, asking = step >= n;
+  $('stage').innerHTML =
+    `<div class="prompt">${asking ? `<b>${n}つ前</b>の答えは？` : `おぼえる（あと${n - step}問で回答がはじまります）`}</div>` +
+    (showing ? (R.ear ? `<button class="problem ear" id="rep" type="button">🔈 もう一度聞く</button><button class="peek" id="peek" type="button">聞こえないときは文字で見る</button>` : `<div class="problem">${seq[step].text}</div>`) : `<div class="problem end">出題はここまで</div>`) +
+    dotsHtml(res, total) + '<div class="mark"></div>';
+  if (R.ear && showing){ say(seq[step].text); $('rep').addEventListener('click', () => say(seq[step].text));
+    $('peek').addEventListener('click', () => { $('rep').textContent = seq[step].text; $('rep').classList.add('seen'); $('peek').remove(); }); }
+  const pad = $('pad'); pad.innerHTML = '';
+  if (!asking){
+    pad.style.gridTemplateColumns = '1fr';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'big'; b.textContent = 'おぼえた';
+    b.addEventListener('click', () => { if (locked) return; R.step++; drawCalc(); });
+    pad.appendChild(b); return;
+  }
+  pad.style.gridTemplateColumns = 'repeat(5,1fr)';
+  for (const d of [1,2,3,4,5,6,7,8,9,0]){
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = d;
+    b.addEventListener('click', () => {
+      if (locked) return;
+      const ok = d === seq[step - n].ans; res.push(ok);
+      mark(ok, () => { R.step++; drawCalc(); });
+    });
+    pad.appendChild(b);
+  }
+  startLimit(LIMIT[R.ear ? 'ear' : 'calc'], () => { res.push(false); mark(false, () => { R.step++; drawCalc(); }); });
+}
+
+/* ---------- おくれマス（位置のNバック） ---------- */
+function startGrid(n){
+  const total = 14, seq = [];
+  for (let i = 0; i < total; i++){ let c; do { c = rnd(9); } while (c === seq[i - 1]); seq.push(c); }
+  R = {n, total, seq, step: 0, res: []};
+  drawGrid();
+}
+function drawGrid(){
+  const {n, total, seq, step, res} = R;
+  if (step >= total + n) return endRound(res.filter(Boolean).length, total);
+  const showing = step < total, asking = step >= n;
+  $('stage').innerHTML =
+    `<div class="prompt">${asking ? `<b>${n}つ前</b>に光ったマスを押す` : `おぼえる（あと${n - step}回で回答がはじまります）`}${showing ? '' : '　光るのはここまで'}</div>` +
+    '<div class="cells" id="cells" style="grid-template-columns:repeat(3,1fr)"></div>' + dotsHtml(res, total) + '<div class="mark"></div>';
+  const cells = $('cells');
+  for (let c = 0; c < 9; c++){
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `マス${c + 1}`);
+    if (showing && seq[step] === c) b.className = 'lit';
+    if (asking) b.addEventListener('click', () => {
+      if (locked) return;
+      const ok = c === seq[step - n]; res.push(ok);
+      mark(ok, () => { R.step++; drawGrid(); });
+    });
+    cells.appendChild(b);
+  }
+  $('controls').innerHTML = asking ? '' : '<button class="big" type="button" id="go">おぼえた</button>';
+  if (!asking) $('go').addEventListener('click', () => { if (locked) return; R.step++; drawGrid(); });
+  else startLimit(LIMIT.grid, () => { res.push(false); mark(false, () => { R.step++; drawGrid(); }); });
+}
+
+/* ---------- 小さい順めくり ---------- */
+function startOrder(k){
+  R = {k, total: 5, trial: 0, res: []};
+  $('controls').innerHTML = '';
+  nextOrder();
+}
+function nextOrder(){
+  const {k, total, res} = R;
+  if (R.trial >= total) return endRound(res.filter(Boolean).length, total);
+  const pos = []; while (pos.length < k){ const p = rnd(16); if (!pos.includes(p)) pos.push(p); }
+  R.pos = pos; R.next = 0; R.hidden = false;
+  $('stage').innerHTML = `<div class="prompt" id="op">場所をおぼえる</div><div class="cells" id="cells" style="grid-template-columns:repeat(4,1fr)"></div>` +
+    dotsHtml(res, total) + '<div class="mark"></div>';
+  const cells = $('cells');
+  for (let c = 0; c < 16; c++){
+    const b = document.createElement('button'); b.type = 'button';
+    const idx = pos.indexOf(c);
+    if (idx < 0){ b.className = 'blank'; b.disabled = true; b.addEventListener('click', () => tapOrder(b, -1)); }
+    else { b.textContent = idx + 1; b.addEventListener('click', () => tapOrder(b, idx)); }
+    cells.appendChild(b);
+  }
+  locked = true;
+  const myTrial = R.trial, myRound = R;
+  setTimeout(() => {
+    if (R !== myRound || R.trial !== myTrial || !S) return;
+    for (const b of cells.querySelectorAll('button')){ b.classList.add('back'); b.disabled = false; }
+    R.hidden = true; locked = false; $('op').innerHTML = '<b>小さい順</b>に押す';
+  }, 500 + k * 380);
+}
+function tapOrder(b, idx){
+  if (locked || !R.hidden || !b.classList.contains('back')) return;
+  if (idx === R.next){
+    b.classList.remove('back'); b.classList.add('hit'); R.next++;
+    if (R.next === R.k){ R.res.push(true); mark(true, () => { R.trial++; nextOrder(); }); }
+    else beep(true);
+    return;
+  }
+  for (const x of document.querySelectorAll('#cells button.back')){ x.classList.remove('back'); if (x.classList.contains('blank')) x.disabled = true; }
+  b.classList.remove('blank'); b.classList.add('miss'); R.res.push(false);
+  locked = true; beep(false);
+  const m = document.querySelector('.mark'); if (m){ m.textContent = '✕'; m.classList.add('show'); }
+  setTimeout(() => { locked = false; R.trial++; nextOrder(); }, 1100);
+}
+
+/* ---------- おなじ記号（一致のNバック） ---------- */
+function startSym(n){
+  const total = 15, SY = ['●','▲','■','◆','★','✚'], seq = [];
+  for (let i = 0; i < total + n; i++){
+    if (i >= n && Math.random() < 0.4) seq.push(seq[i - n]);
+    else {
+      const near = [seq[i - n + 1], seq[i - n - 1]].filter((x, j) => x && (j || n > 1) && x !== seq[i - n]);
+      if (i >= n && near.length && Math.random() < 0.4){ seq.push(near[rnd(near.length)]); continue; }
+      let s; do { s = SY[rnd(SY.length)]; } while (i >= n && s === seq[i - n]); seq.push(s);
+    }
+  }
+  R = {n, total, seq, step: 0, res: []};
+  drawSym();
+}
+function drawSym(){
+  const {n, total, seq, step, res} = R;
+  if (step >= total + n) return endRound(res.filter(Boolean).length, total);
+  const asking = step >= n;
+  $('stage').innerHTML =
+    `<div class="prompt">${step + 1}個目　${asking ? `<b>${n}つ前</b>と同じ？` : `おぼえる（あと${n - step}個で回答がはじまります）`}</div>` +
+    `<div class="problem">${seq[step]}</div>` + dotsHtml(res, total) + '<div class="mark"></div>';
+  if (!asking){
+    $('controls').innerHTML = '<button class="big" type="button" id="go">おぼえた</button>';
+    $('go').addEventListener('click', () => { if (locked) return; R.step++; drawSym(); });
+    return;
+  }
+  $('controls').innerHTML = '<div class="two"><button class="big" type="button" id="same">同じ</button><button class="big alt" type="button" id="diff">ちがう</button></div>';
+  const answer = same => { if (locked) return; const ok = same === (seq[step] === seq[step - n]); res.push(ok); mark(ok, () => { R.step++; drawSym(); }); };
+  $('same').addEventListener('click', () => answer(true));
+  $('diff').addEventListener('click', () => answer(false));
+  startLimit(LIMIT.sym, () => { res.push(false); mark(false, () => { R.step++; drawSym(); }); });
+}
+
+/* ---------- 入れ替え追い ---------- */
+/* 段ごとの [札の枚数, 印の数, 印が別々の記号か]。1枚を追うだけでは札を増やしても楽なので、印の数と区別で難しくする */
+const SWAP_LV = [null, [3,1,0],[4,2,0],[5,2,0],[6,3,0],[7,3,0],[4,2,1],[5,2,1],[5,3,1],[6,3,1],[6,4,1],[7,4,1],[7,5,1]];
+function startSwap(lv){ R = {lv, total: 5, trial: 0, res: []}; nextSwap(); }
+async function nextSwap(){
+  const my = R, {lv, total, res} = R, myTrial = R.trial;
+  if (R.trial >= total) return endRound(res.filter(Boolean).length, total);
+  const alive = () => S && R === my && R.trial === myTrial;
+  const [c, t, distinct] = SWAP_LV[lv], swaps = 4 + Math.ceil(lv / 2), dur = Math.max(300, 520 - lv * 18), w = 100 / c;
+  $('stage').innerHTML = `<div class="prompt" id="op">${t > 1 ? `印の札を${t}枚${distinct ? '、記号ごとに' : ''}` : '印のついた札を'}おぼえる</div><div class="swaprow" id="row"></div>` + dotsHtml(res, total) + '<div class="mark"></div>';
+  const row = $('row'), cards = [];
+  const targets = shuffle([...Array(c).keys()]).slice(0, t);
+  const syms = distinct ? shuffle(['★','●','▲','◆','✚']).slice(0, t) : targets.map(() => '★');
+  const reveal = on => targets.forEach((ci, k) => { cards[ci].classList.toggle('lit', on); cards[ci].textContent = on ? syms[k] : ''; });
+  const picked = new Set();
+  let ready = false, q = 0;
+  const finish = ok => {
+    ready = false; res.push(ok); reveal(true);
+    mark(ok, () => setTimeout(() => { if (alive()){ R.trial++; nextSwap(); } }, ok ? 200 : 900));
+  };
+  for (let i = 0; i < c; i++){
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'card'; b.setAttribute('aria-label', '札');
+    b.style.width = (w - 4) + '%'; b.style.left = (i * w + 2) + '%';
+    b.addEventListener('click', () => {
+      if (!ready || locked) return;
+      if (distinct){
+        if (b.classList.contains('lit')) return;
+        if (b !== cards[targets[q]]){ b.classList.add('miss'); return finish(false); }
+        b.classList.add('lit'); b.textContent = syms[q]; q++;
+        if (q === t) return finish(true);
+        beep(true); $('op').innerHTML = `<b>${syms[q]}</b> の札はどれ？`;
+        return;
+      }
+      if (picked.has(i)){ picked.delete(i); b.classList.remove('pick'); return; }
+      picked.add(i); b.classList.add('pick');
+      if (picked.size < t) return;
+      let ok = true;
+      for (const j of picked){ cards[j].classList.remove('pick'); if (!targets.includes(j)){ ok = false; cards[j].classList.add('miss'); } }
+      finish(ok);
+    });
+    row.appendChild(b); cards.push(b);
+  }
+  reveal(true);
+  await sleep(900 + t * 450); if (!alive()) return;
+  reveal(false);
+  await sleep(350);
+  for (let k = 0; k < swaps; k++){
+    if (!alive()) return;
+    const i = rnd(c); let j; do { j = rnd(c); } while (j === i);
+    const a = cards[i], b = cards[j], la = a.style.left, lb = b.style.left;
+    const o = {duration: dur, easing: 'ease-in-out'};
+    a.animate([{left: la, transform: 'translateY(0)'}, {transform: 'translateY(-32px)', offset: .5}, {left: lb, transform: 'translateY(0)'}], o);
+    b.animate([{left: lb, transform: 'translateY(0)'}, {transform: 'translateY(32px)', offset: .5}, {left: la, transform: 'translateY(0)'}], o);
+    await sleep(dur - 10);
+    a.style.left = lb; b.style.left = la;
+    await sleep(70);
+  }
+  if (!alive()) return;
+  $('op').innerHTML = distinct ? `<b>${syms[0]}</b> の札はどれ？` : t > 1 ? `<b>印の札</b>を${t}枚えらぶ` : '<b>印の札</b>はどれ？';
+  ready = true;
+}
+
+/* ---------- ペアめくり ---------- */
+function startPair(k){
+  const SY = shuffle(['●','▲','■','◆','★','✚','♪','☂','☀','♣']).slice(0, k), deck = shuffle(SY.concat(SY));
+  const my = R = {k, turns: 0, found: 0, open: []};
+  $('stage').innerHTML = `<div class="prompt" id="op">同じ記号を2枚そろえる</div><div class="cells" id="cells" style="grid-template-columns:repeat(${deck.length > 12 ? 5 : 4},1fr)"></div><div class="mark"></div>`;
+  const cells = $('cells');
+  for (const s of deck){
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'back'; b.dataset.s = s;
+    b.addEventListener('click', () => {
+      if (locked || R !== my || !b.classList.contains('back') || R.open.length >= 2) return;
+      b.classList.remove('back'); b.textContent = s; R.open.push(b);
+      if (R.open.length < 2) return;
+      R.turns++; $('op').textContent = `${R.turns}回め（${k * 2}回以内が目安）`;
+      const [x, y] = R.open;
+      if (x.dataset.s === y.dataset.s){
+        x.classList.add('hit'); y.classList.add('hit'); R.open = []; R.found++;
+        if (R.found < k) return beep(true);
+        const correct = Math.max(0, Math.min(k, k - (R.turns - k * 2)));
+        mark(true, () => endRound(correct, k));
+      } else {
+        setTimeout(() => { if (R !== my) return; for (const z of [x, y]){ z.classList.add('back'); z.textContent = ''; } R.open = []; }, 700);
+      }
+    });
+    cells.appendChild(b);
+  }
+}
+
+/* ---------- ことば持ち ---------- */
+const SENT = [
+  ['ねこは動物である',1],['雪は白い',1],['一週間は七日ある',1],['魚は水の中を泳ぐ',1],['夏は冬より暑い',1],['鳥には羽がある',1],
+  ['東京は日本にある',1],['火は熱い',1],['氷は冷たい',1],['一年は十二か月ある',1],['太陽は東からのぼる',1],['砂糖はあまい',1],
+  ['石はやわらかい飲みものだ',0],['犬は空を飛ぶ鳥だ',0],['一日は三十時間ある',0],['海の水はあまい',0],['冬は夏より暑い',0],['月は四角い',0],
+  ['自転車には車輪が八つある',0],['塩はあまい',0],['馬は海にすむ魚だ',0],['夜は昼より明るい',0],['三角形の角は五つある',0],['雨は下から上へふる',0]];
+const WORDS = ['りんご','つくえ','はさみ','とけい','くつした','やかん','ふとん','かばん','めがね','たまご','さくら','でんわ','えんぴつ','かがみ','こおり',
+  'まくら','ぼうし','てがみ','はしご','たいこ','いちご','すいか','ほうき','かさ','つみき','のり','ふうせん','ろうそく','きって','せっけん'];
+function makeSent(){
+  const a = 1 + rnd(9), b = 1 + rnd(9);
+  if (rnd(2)){ const ok = rnd(2), c = ok ? a + b : a + b + [-2, -1, 1, 2][rnd(4)]; return [`${a} たす ${b} は ${c}`, ok]; }
+  if (a === b) return [`${a} は ${b + 1} より小さい`, 1];
+  return [`${a} は ${b} より大きい`, a > b ? 1 : 0];
+}
+function startWord(k){ R = {k, total: 4, trial: 0, res: [], words: []}; nextWord(); }
+function nextWord(){
+  if (R.trial >= R.total) return endRound(R.res.filter(Boolean).length, R.total);
+  const prev = R.words, w = shuffle(WORDS.filter(x => !prev.includes(x)));
+  /* 選択肢には前の回のことばを混ぜる（さっき覚えたものとの区別が要る） */
+  const nExtra = R.k >= 7 ? 3 : 4, lure = shuffle(prev.slice()).slice(0, 2);
+  R.words = w.slice(0, R.k); R.extra = lure.concat(w.slice(R.k, R.k + nExtra - lure.length));
+  R.sents = shuffle(SENT.slice()).slice(0, R.k).map(x => rnd(2) ? makeSent() : x); R.i = 0; R.miss = 0;
+  drawWord();
+}
+function drawWord(){
+  const {k, total, res, i} = R;
+  if (i >= k) return drawRecall();
+  $('stage').innerHTML = `<div class="prompt">${i + 1} / ${k}　文は正しい？　赤いことばも覚える</div><div class="sentence">${R.sents[i][0]}</div><div class="keep">${R.words[i]}</div>` + dotsHtml(res, total);
+  $('controls').innerHTML = '<div class="two"><button class="big" type="button" id="same">正しい</button><button class="big alt" type="button" id="diff">おかしい</button></div>';
+  const answer = v => { const ok = v === !!R.sents[i][1]; if (!ok) R.miss++; beep(ok); R.i++; drawWord(); };
+  $('same').addEventListener('click', () => answer(true));
+  $('diff').addEventListener('click', () => answer(false));
+  startLimit(LIMIT.word, () => answer(null));
+}
+function drawRecall(){
+  const {total, res} = R; R.next = 0;
+  clearLimit();
+  $('controls').innerHTML = '';
+  $('stage').innerHTML = '<div class="prompt" id="op"><b>出た順</b>に押す</div><div class="choices" id="ch"></div>' + dotsHtml(res, total) + '<div class="mark"></div>';
+  const allow = R.k >= 5 ? 1 : 0;
+  const fail = (msg, ms) => {
+    res.push(false); $('op').textContent = msg;
+    const my = R; locked = true; beep(false);
+    setTimeout(() => { locked = false; if (S && R === my){ R.trial++; nextWord(); } }, ms);
+  };
+  for (const w of shuffle(R.words.concat(R.extra))){
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = w;
+    b.addEventListener('click', () => {
+      if (locked) return;
+      if (w !== R.words[R.next]) return fail('正しい順：' + R.words.join(' → '), 1800);
+      b.disabled = true; R.next++;
+      if (R.next < R.k) return beep(true);
+      if (R.miss > allow) return fail(`順番は合っていたが、文を${R.miss}問まちがえたので不正解`, 2000);
+      res.push(true); mark(true, () => { R.trial++; nextWord(); });
+    });
+    $('ch').appendChild(b);
+  }
+}
+
+/* ---------- 数字ボタン（逆さ数字・かぞえ持ち） ---------- */
+function digitPad(on){
+  $('controls').innerHTML = '<div class="pad" id="pad"></div>';
+  for (const d of [1,2,3,4,5,6,7,8,9,0]){
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = d;
+    b.addEventListener('click', () => { if (!locked) on(d); });
+    $('pad').appendChild(b);
+  }
+}
+
+/* ---------- 逆さ押し（光った順の逆） ---------- */
+function startRev(k){ R = {k, total: 5, trial: 0, res: []}; nextRev(); }
+async function nextRev(){
+  const my = R, myTrial = R.trial, {k, total, res} = R;
+  if (R.trial >= total) return endRound(res.filter(Boolean).length, total);
+  const alive = () => S && R === my && R.trial === myTrial;
+  const next = () => { if (alive()){ R.trial++; nextRev(); } };
+  $('controls').innerHTML = '';
+  $('stage').innerHTML = '<div class="prompt" id="op">光る順をおぼえる</div><div class="cells" id="cells" style="grid-template-columns:repeat(4,1fr)"></div>' + dotsHtml(res, total) + '<div class="mark"></div>';
+  const seq = shuffle([...Array(16).keys()]).slice(0, k), cells = [];
+  let ready = false, pos = k - 1;
+  for (let c = 0; c < 16; c++){
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `マス${c + 1}`);
+    b.addEventListener('click', () => {
+      if (!ready || locked || b.classList.contains('hit')) return;
+      if (c === seq[pos]){
+        b.classList.add('hit'); pos--;
+        if (pos < 0){ ready = false; res.push(true); mark(true, next); } else beep(true);
+        return;
+      }
+      ready = false; res.push(false); b.classList.add('miss');
+      seq.forEach((ci, i) => { cells[ci].textContent = i + 1; });
+      $('op').textContent = '数字は光った順。この逆が正解';
+      mark(false, () => setTimeout(next, 1500));
+    });
+    $('cells').appendChild(b); cells.push(b);
+  }
+  await sleep(600);
+  for (const ci of seq){
+    if (!alive()) return;
+    cells[ci].classList.add('lit'); await sleep(Math.max(380, 650 - k * 25));
+    cells[ci].classList.remove('lit'); await sleep(200);
+  }
+  if (!alive()) return;
+  $('op').innerHTML = '<b>逆の順</b>に押す'; ready = true;
+}
+
+/* ---------- 逆さ数字 ---------- */
+function startDigit(k){ R = {k, total: 5, trial: 0, res: []}; nextDigit(); }
+async function nextDigit(){
+  const my = R, myTrial = R.trial, {k, total, res} = R;
+  if (R.trial >= total) return endRound(res.filter(Boolean).length, total);
+  const alive = () => S && R === my && R.trial === myTrial;
+  const next = () => { if (alive()){ R.trial++; nextDigit(); } };
+  $('controls').innerHTML = '';
+  $('stage').innerHTML = '<div class="prompt" id="op">出る順をおぼえる</div><div class="problem" id="dg">&nbsp;</div>' + dotsHtml(res, total) + '<div class="mark"></div>';
+  const seq = []; for (let i = 0; i < k; i++){ let d; do { d = rnd(10); } while (d === seq[i - 1]); seq.push(d); }
+  const dg = $('dg');
+  await sleep(500);
+  for (const d of seq){
+    if (!alive()) return;
+    dg.textContent = d; await sleep(750);
+    dg.textContent = '\u00a0'; await sleep(250);
+  }
+  if (!alive()) return;
+  $('op').innerHTML = '<b>逆の順</b>に押す';
+  dg.style.fontSize = k > 6 ? '30px' : '44px';
+  let ready = true, pos = k - 1, typed = '';
+  digitPad(d => {
+    if (!ready || !alive()) return;
+    if (d === seq[pos]){
+      typed += d; dg.textContent = typed; pos--;
+      if (pos < 0){ ready = false; res.push(true); mark(true, next); } else beep(true);
+      return;
+    }
+    ready = false; res.push(false);
+    $('op').textContent = '正解'; dg.textContent = seq.slice().reverse().join('');
+    mark(false, () => setTimeout(next, 1500));
+  });
+}
+
+/* ---------- かぞえ持ち（複数の数を更新し続ける） ---------- */
+/* 段ごとの [箱の数, 増減の回数] */
+const TALLY_LV = [null, [2,4],[2,6],[3,6],[3,8],[3,10],[4,9],[4,11],[4,13],[5,12],[5,14]];
+function startTally(lv){ R = {lv, total: 4, trial: 0, res: []}; nextTally(); }
+async function nextTally(){
+  const my = R, myTrial = R.trial, {lv, total, res} = R;
+  if (R.trial >= total) return endRound(res.filter(Boolean).length, total);
+  const alive = () => S && R === my && R.trial === myTrial;
+  const next = () => { if (alive()){ R.trial++; nextTally(); } };
+  const [nb, nu] = TALLY_LV[lv], names = ['●','▲','■','◆','★'].slice(0, nb), vals = names.map(() => 1 + rnd(5));
+  $('controls').innerHTML = '';
+  $('stage').innerHTML = '<div class="prompt" id="op">はじめの数をおぼえる</div><div class="tally" id="tl">' +
+    names.map((n, i) => `<div class="box"><b>${n}</b><span>${vals[i]}</span></div>`).join('') +
+    '</div><div class="problem" id="up">&nbsp;</div>' + dotsHtml(res, total) + '<div class="mark"></div>';
+  const boxes = [...document.querySelectorAll('#tl .box')], up = $('up');
+  await sleep(1200 + nb * 600); if (!alive()) return;
+  for (const b of boxes) b.lastChild.textContent = '？';
+  $('op').textContent = '増えた数・減った数を頭の中で足し引きする';
+  const dur = Math.max(900, 1500 - lv * 60);
+  let last = -1;
+  for (let u = 0; u < nu; u++){
+    let i; do { i = rnd(nb); } while (nb > 1 && i === last); last = i;
+    const ds = [-3,-2,-1,1,2,3].filter(d => vals[i] + d >= 0 && vals[i] + d <= 9), d = ds[rnd(ds.length)];
+    vals[i] += d;
+    up.textContent = `${names[i]} ${d > 0 ? '+' : '−'}${Math.abs(d)}`; await sleep(dur);
+    up.textContent = '\u00a0'; await sleep(250);
+    if (!alive()) return;
+  }
+  up.style.display = 'none';
+  let ready = true, q = 0;
+  const ask = () => { boxes.forEach((b, i) => b.classList.toggle('lit', i === q)); $('op').innerHTML = `<b>${names[q]}</b> はいくつ？`; };
+  ask();
+  digitPad(d => {
+    if (!ready || !alive()) return;
+    if (d === vals[q]){
+      boxes[q].lastChild.textContent = d; q++;
+      if (q === nb){ ready = false; res.push(true); boxes.forEach(b => b.classList.remove('lit')); mark(true, next); }
+      else { beep(true); ask(); }
+      return;
+    }
+    ready = false; res.push(false);
+    boxes.forEach((b, i) => { b.lastChild.textContent = vals[i]; });
+    $('op').textContent = '箱の数字が正解';
+    mark(false, () => setTimeout(next, 1700));
+  });
+}
+
+/* ---------- 動く玉追い（複数の動くものを目で追う） ---------- */
+/* 段ごとの [玉の数, 印の数]。段が上がると少し速く、長くなる */
+const MOT_LV = [null, [4,1],[5,2],[6,2],[6,3],[8,3],[8,4],[10,4],[10,5],[12,5],[12,6]];
+function startMot(lv){ R = {lv, total: 5, trial: 0, res: []}; nextMot(); }
+async function nextMot(){
+  const my = R, myTrial = R.trial, {lv, total, res} = R;
+  if (R.trial >= total) return endRound(res.filter(Boolean).length, total);
+  const alive = () => S && R === my && R.trial === myTrial;
+  const next = () => { if (alive()){ R.trial++; nextMot(); } };
+  const [n, t] = MOT_LV[lv], r = 0.06, speed = 0.2 + lv * 0.02, secs = 5 + lv * 0.4;
+  $('controls').innerHTML = '';
+  $('stage').innerHTML = `<div class="prompt" id="op">印の玉を${t}個おぼえる</div><div class="arena" id="ar"></div>` + dotsHtml(res, total) + '<div class="mark"></div>';
+  const ar = $('ar'), balls = [], picked = new Set();
+  let ready = false;
+  const draw = () => { for (const b of balls){ b.el.style.left = ((b.x - r) * 100) + '%'; b.el.style.top = ((b.y - r) * 100) + '%'; } };
+  const clamp = v => Math.min(1 - r, Math.max(r, v));
+  for (let i = 0; i < n; i++){
+    let x, y, tries = 0;
+    do { x = r + Math.random() * (1 - 2 * r); y = r + Math.random() * (1 - 2 * r); tries++; }
+    while (tries < 200 && balls.some(b => Math.hypot(b.x - x, b.y - y) < r * 2.6));
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'ball'; el.setAttribute('aria-label', '玉');
+    el.style.width = el.style.height = (r * 200) + '%';
+    el.addEventListener('click', () => {
+      if (!ready || locked) return;
+      if (picked.has(i)){ picked.delete(i); el.classList.remove('pick'); return; }
+      picked.add(i); el.classList.add('pick');
+      if (picked.size < t) return;
+      ready = false;
+      let ok = true;
+      for (const j of picked){ balls[j].el.classList.remove('pick'); if (j >= t){ ok = false; balls[j].el.classList.add('miss'); } }
+      for (let j = 0; j < t; j++) balls[j].el.classList.add('lit');
+      res.push(ok);
+      mark(ok, () => setTimeout(next, ok ? 200 : 1000));
+    });
+    ar.appendChild(el); balls.push({x, y, a: Math.random() * Math.PI * 2, el});
+  }
+  /* 置き場所は無作為なので、先頭の t 個を印の玉にする */
+  for (let j = 0; j < t; j++) balls[j].el.classList.add('lit');
+  draw();
+  await sleep(1200 + t * 300); if (!alive()) return;
+  for (const b of balls) b.el.classList.remove('lit');
+  $('op').textContent = '目で追う';
+  await sleep(300);
+  await new Promise(done => {
+    let prev = null, t0 = null;
+    const step = ts => {
+      if (!alive()) return done();
+      if (prev === null) prev = t0 = ts;
+      const dt = Math.min(0.05, (ts - prev) / 1000); prev = ts;
+      for (const b of balls){
+        if (Math.random() < dt * 1.2) b.a += (Math.random() - 0.5) * 2.2;
+        b.x += Math.cos(b.a) * speed * dt; b.y += Math.sin(b.a) * speed * dt;
+        if (b.x < r || b.x > 1 - r){ b.a = Math.PI - b.a; b.x = clamp(b.x); }
+        if (b.y < r || b.y > 1 - r){ b.a = -b.a; b.y = clamp(b.y); }
+      }
+      draw();
+      if (ts - t0 >= secs * 1000) return done();
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+  if (!alive()) return;
+  /* 止まったとき重なっている玉は、押し分けられるように少し離す */
+  for (let it = 0; it < 300; it++){
+    let moved = false;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++){
+      const A = balls[i], B = balls[j]; let dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy);
+      if (d >= r * 2.15) continue;
+      if (d < 1e-6){ dx = Math.random() - 0.5; dy = Math.random() - 0.5; d = Math.hypot(dx, dy); }
+      const push = (r * 2.15 - d) / 2 + 0.002;
+      A.x = clamp(A.x - dx / d * push); A.y = clamp(A.y - dy / d * push);
+      B.x = clamp(B.x + dx / d * push); B.y = clamp(B.y + dy / d * push);
+      moved = true;
+    }
+    if (!moved) break;
+  }
+  for (const b of balls) b.el.style.transition = 'left .25s, top .25s';
+  draw();
+  await sleep(320); if (!alive()) return;
+  $('op').innerHTML = t > 1 ? `<b>印の玉</b>を${t}個えらぶ` : '<b>印の玉</b>はどれ？';
+  ready = true;
+}
+
+/* ---------- 式づくり（はや算・どっちが大きい） ---------- */
+function expr(kind){
+  const d = () => 1 + rnd(9), m = () => 2 + rnd(8);
+  let a, b, c;
+  switch (kind){
+    case 'add': a = d(); b = d(); return {text: `${a} + ${b}`, val: a + b};
+    case 'sub': b = d(); a = rnd(10); return {text: `${a + b} − ${b}`, val: a};
+    case 'mul': a = m(); b = m(); return {text: `${a} × ${b}`, val: a * b};
+    case 'div': b = m(); a = d(); return {text: `${a * b} ÷ ${b}`, val: a};
+    case 'add21': a = 10 + rnd(80); b = d(); return {text: `${a} + ${b}`, val: a + b};
+    case 'sub21': a = 11 + rnd(89); b = d(); return {text: `${a} − ${b}`, val: a - b};
+    case 'add22': a = 10 + rnd(45); b = 10 + rnd(45); return {text: `${a} + ${b}`, val: a + b};
+    case 'sub22': a = 30 + rnd(70); b = 10 + rnd(a - 10); return {text: `${a} − ${b}`, val: a - b};
+    case 'mul21': a = 11 + rnd(39); b = m(); return {text: `${a} × ${b}`, val: a * b};
+    case 'blank':
+      if (rnd(2)){ a = d(); b = d(); return {text: `${a} + □ = ${a + b}`, val: b}; }
+      a = m(); b = m(); return {text: `□ × ${b} = ${a * b}`, val: a};
+    default:
+      if (rnd(2)){ a = m(); b = m(); c = 1 + rnd(20); return {text: `${a} × ${b} + ${c}`, val: a * b + c}; }
+      a = 10 + rnd(50); b = 10 + rnd(30); c = 1 + rnd(30); return {text: `${a} + ${b} − ${c}`, val: a + b - c};
+  }
+}
+
+/* ---------- はや算 ---------- */
+const FAST_LV = [null, ['add'], ['add','sub'], ['mul','add','sub'], ['div','mul'], ['add21','sub21'], ['add22','sub22'], ['blank'], ['mul21'], ['three'], ['add22','sub22','mul21','three']];
+function startFast(lv){
+  R = {lv, total: 20, step: 0, res: [], sec: lv <= 4 ? 4 : lv <= 7 ? 6 : 8, cur: null, typed: ''};
+  digitPad(d => {
+    const want = String(R.cur.val); R.typed += d;
+    if (!want.startsWith(R.typed)) return fastJudge(false);
+    if (R.typed === want) return fastJudge(true);
+    $('ans').textContent = 'こたえ　' + R.typed;
+  });
+  drawFast();
+}
+function fastJudge(ok){
+  clearLimit(); R.res.push(ok);
+  $('ans').textContent = (ok ? 'こたえ　' : '正解は　') + R.cur.val;
+  mark(ok, () => { R.step++; drawFast(); });
+}
+function drawFast(){
+  const {lv, total, res} = R;
+  if (R.step >= total) return endRound(res.filter(Boolean).length, total);
+  const kinds = FAST_LV[lv]; let q;
+  do { q = expr(kinds[rnd(kinds.length)]); } while (R.cur && q.text === R.cur.text);
+  R.cur = q; R.typed = '';
+  $('stage').innerHTML = `<div class="prompt">${R.step + 1} / ${total}</div><div class="problem small">${q.text}</div><div class="prompt" id="ans">こたえ　</div>` + dotsHtml(res, total) + '<div class="mark"></div>';
+  startLimit(R.sec, () => fastJudge(false));
+}
+
+/* ---------- どっちが大きい ---------- */
+const CMP_LV = [null, ['add','num'], ['add','add'], ['add21','sub21'], ['mul','add21'], ['mul','mul'], ['mul','add22'], ['three','mul'], ['three','three']];
+function startCmp(lv){ R = {lv, total: 20, step: 0, res: [], sec: lv <= 3 ? 3 : lv <= 6 ? 4 : 6}; drawCmp(); }
+function drawCmp(){
+  const {lv, total, res} = R;
+  if (R.step >= total) return endRound(res.filter(Boolean).length, total);
+  const [k1, k2] = CMP_LV[lv]; let x, y;
+  /* 差が小さい組を選ぶ（ざっと見ただけでは決まらないように） */
+  for (let i = 0; i < 60; i++){
+    x = expr(k1);
+    if (k2 === 'num'){ const v = Math.max(0, x.val + [-3,-2,-1,1,2,3][rnd(6)]); y = {text: String(v), val: v}; } else y = expr(k2);
+    if (x.val !== y.val && Math.abs(x.val - y.val) <= Math.max(3, Math.round(x.val * 0.15))) break;
+  }
+  if (x.val === y.val) y = {text: String(x.val + 1), val: x.val + 1};
+  if (rnd(2)) [x, y] = [y, x];
+  $('stage').innerHTML = `<div class="prompt">${R.step + 1} / ${total}　<b>大きいほう</b>を押す</div>` + dotsHtml(res, total) + '<div class="mark"></div>';
+  $('controls').innerHTML = `<div class="stack"><button class="big alt" type="button" id="same">${x.text}</button><button class="big alt" type="button" id="diff">${y.text}</button></div>`;
+  const answer = first => {
+    if (locked) return; clearLimit();
+    const ok = first === null ? false : first === (x.val > y.val); res.push(ok);
+    $('same').textContent = `${x.text} = ${x.val}`; $('diff').textContent = `${y.text} = ${y.val}`;
+    mark(ok, () => setTimeout(() => { R.step++; drawCmp(); }, ok ? 0 : 500));
+  };
+  $('same').addEventListener('click', () => answer(true));
+  $('diff').addEventListener('click', () => answer(false));
+  startLimit(R.sec, () => answer(null));
+}
+
+/* ---------- 順つなぎ ---------- */
+/* 段ごとの [押す数, 数字とかなを交互にするか] */
+const TRAIL_LV = [null, [8,0],[10,0],[12,0],[14,0],[8,1],[10,1],[12,1],[14,1],[16,1],[18,1]];
+function startTrail(lv){ R = {lv, boards: 3, b: 0, done: 0, err: 0, n: TRAIL_LV[lv][0]}; $('controls').innerHTML = ''; nextTrail(); }
+function nextTrail(){
+  const my = R, [n, alt] = TRAIL_LV[R.lv];
+  if (R.b >= R.boards) return endRound(Math.max(0, R.done - R.err), n * R.boards);
+  const kana = 'あいうえおかきくけ', labels = [];
+  for (let i = 0; i < n; i++) labels.push(alt ? (i % 2 ? kana[(i - 1) / 2] : String(i / 2 + 1)) : String(i + 1));
+  const r = n > 12 ? 0.065 : 0.075, pts = [];
+  $('stage').innerHTML = `<div class="prompt">${R.b + 1} / ${R.boards}　${alt ? '<b>1 → あ → 2 → い</b> の順に押す' : '<b>1から順</b>に押す'}</div><div class="arena" id="ar"></div><div class="mark"></div>`;
+  let pos = 0, over = false;
+  const finish = ok => {
+    if (over) return; over = true; clearLimit();
+    mark(ok, () => { if (S && R === my){ R.b++; nextTrail(); } });
+  };
+  for (let i = 0; i < n; i++){
+    let x, y, tries = 0;
+    do { x = r + Math.random() * (1 - 2 * r); y = r + Math.random() * (1 - 2 * r); tries++; }
+    while (tries < 400 && pts.some(q => Math.hypot(q[0] - x, q[1] - y) < r * 2.25));
+    pts.push([x, y]);
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'ball num'; el.textContent = labels[i];
+    el.style.width = el.style.height = (r * 200) + '%'; el.style.left = ((x - r) * 100) + '%'; el.style.top = ((y - r) * 100) + '%';
+    el.addEventListener('click', () => {
+      if (over || locked || el.classList.contains('lit')) return;
+      if (i !== pos){ R.err++; beep(false); el.classList.add('miss'); setTimeout(() => el.classList.remove('miss'), 300); return; }
+      el.classList.add('lit'); pos++; R.done++;
+      if (pos === n) finish(true); else beep(true);
+    });
+    $('ar').appendChild(el);
+  }
+  startLimit(n * (alt ? 1.5 : 1.1), () => finish(false));
+}
+
+/* ---------- 色よみ（文字と色の食いちがい） ---------- */
+const INK = [['あか','#d63a25'],['あお','#2563d6'],['みどり','#1f8f4d'],['くろ','#17233f']];
+function startInk(lv){
+  R = {lv, total: 24, step: 0, res: [], sec: [3, 2.5, 2.2, 2, 2.5, 2.2, 2, 1.7][lv - 1], cur: -1};
+  $('controls').innerHTML = '<div class="two">' + INK.map((c, i) => `<button class="big alt" type="button" data-i="${i}">${c[0]}</button>`).join('') + '</div>';
+  for (const b of document.querySelectorAll('#controls button')) b.addEventListener('click', () => inkJudge(+b.dataset.i));
+  drawInk();
+}
+function inkJudge(i){
+  if (locked) return; clearLimit();
+  const ok = i === R.cur; R.res.push(ok);
+  mark(ok, () => { R.step++; drawInk(); });
+}
+function drawInk(){
+  const {lv, total, res} = R;
+  if (R.step >= total) return endRound(res.filter(Boolean).length, total);
+  const w = rnd(4); let c = w;
+  if (Math.random() < 0.75) do { c = rnd(4); } while (c === w);
+  /* 5段からは、ときどき決まりが逆（点線の枠のときは文字の意味を答える） */
+  const byWord = lv >= 5 && Math.random() < 0.3;
+  R.cur = byWord ? w : c;
+  $('stage').innerHTML = `<div class="prompt">${byWord ? '点線の枠は<b>文字の意味</b>を答える' : '<b>書かれている色</b>を答える'}</div>` +
+    `<div class="problem" style="color:${INK[c][1]}${byWord ? ';border-style:dashed' : ''}">${INK[w][0]}</div>` + dotsHtml(res, total) + '<div class="mark"></div>';
+  startLimit(R.sec, () => inkJudge(-1));
+}
+
+/* ---------- まんなかの向き（まわりにつられない） ---------- */
+function startMid(lv){
+  R = {lv, total: 24, step: 0, res: [], sec: [2.5, 2, 1.7, 1.4, 1.8, 1.5, 1.2, 1][lv - 1], cur: -1};
+  $('controls').innerHTML = '<div class="two"><button class="big alt" type="button" id="same">＜ 左</button><button class="big alt" type="button" id="diff">右 ＞</button></div>';
+  $('same').addEventListener('click', () => midJudge(0));
+  $('diff').addEventListener('click', () => midJudge(1));
+  drawMid();
+}
+function midJudge(i){
+  if (locked) return; clearLimit();
+  const ok = i === R.cur; R.res.push(ok);
+  mark(ok, () => { R.step++; drawMid(); });
+}
+function drawMid(){
+  const {lv, total, res} = R;
+  if (R.step >= total) return endRound(res.filter(Boolean).length, total);
+  const c = rnd(2), f = Math.random() < 0.7 ? 1 - c : c, ch = ['＜', '＞'];
+  /* 5段からは、ときどき赤い列が出る。赤いときはまんなかの逆を答える */
+  const rev = lv >= 5 && Math.random() < 0.3;
+  R.cur = rev ? 1 - c : c;
+  $('stage').innerHTML = `<div class="prompt">${rev ? '赤いときは<b>まんなかの逆</b>を答える' : '<b>まんなか</b>の向きを答える'}</div>` +
+    `<div class="problem small" style="letter-spacing:.08em${rev ? ';color:var(--pencil)' : ''}">${ch[f] + ch[f] + ch[c] + ch[f] + ch[f]}</div>` + dotsHtml(res, total) + '<div class="mark"></div>';
+  startLimit(R.sec, () => midJudge(-1));
+}
+
+/* ---------- あかり消し（ひと休み・時間の限りなし） ---------- */
+/* 段ごとの [1辺のマス数, 解くのに要る最少に近い手数] */
+const LIGHTS_LV = [null, [3,3],[3,4],[4,4],[4,5],[4,6],[5,6],[5,8],[5,10]];
+function lightsPress(a, n, c){
+  const r = Math.floor(c / n), q = c % n;
+  for (const [dr, dq] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){
+    const rr = r + dr, qq = q + dq;
+    if (rr >= 0 && rr < n && qq >= 0 && qq < n) a[rr * n + qq] ^= 1;
+  }
+}
+function startLights(lv){
+  const [n, k] = LIGHTS_LV[lv]; let init;
+  do { init = Array(n * n).fill(0); for (const c of shuffle([...Array(n * n).keys()]).slice(0, k)) lightsPress(init, n, c); } while (!init.some(Boolean));
+  R = {n, k, init, cur: init.slice(), moves: 0};
+  $('controls').innerHTML = '<div class="two"><button class="big alt" type="button" id="same">はじめから</button><button class="big alt" type="button" id="diff">あきらめる</button></div>';
+  $('same').addEventListener('click', () => { if (locked) return; R.cur = R.init.slice(); R.moves = 0; drawLights(); });
+  $('diff').addEventListener('click', () => { if (!locked) endRound(0, 1); });
+  drawLights();
+}
+function drawLights(){
+  const {n, k, cur} = R;
+  $('stage').innerHTML = `<div class="prompt">光っているマスを<b>全部消す</b>　${R.moves}回（${k}回で解ける）</div><div class="cells" id="cells" style="grid-template-columns:repeat(${n},1fr)"></div><div class="mark"></div>`;
+  cur.forEach((on, c) => {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', on ? '光っているマス' : '消えているマス');
+    if (on) b.className = 'lit';
+    b.addEventListener('click', () => {
+      if (locked) return;
+      lightsPress(cur, n, c); R.moves++; drawLights();
+      if (!cur.some(Boolean)) mark(true, () => endRound(1, 1));
+    });
+    $('cells').appendChild(b);
+  });
+}
+
+/* ---------- すべらせ並べ（ひと休み・時間の限りなし） ---------- */
+/* 段ごとの [1辺のマス数, くずす手数] */
+const SLIDE_LV = [null, [3,6],[3,12],[3,30],[4,10],[4,25],[4,60]];
+function startSlide(lv){
+  const [n, k] = SLIDE_LV[lv], goal = [...Array(n * n - 1).keys()].map(i => i + 1).concat([0]);
+  const near = i => [i - n, i + n, i % n ? i - 1 : -1, i % n < n - 1 ? i + 1 : -1].filter(j => j >= 0 && j < n * n);
+  let t;
+  do {
+    t = goal.slice(); let blank = n * n - 1, prev = -1;
+    for (let m = 0; m < k; m++){
+      const opts = near(blank).filter(j => j !== prev), j = opts[rnd(opts.length)];
+      t[blank] = t[j]; t[j] = 0; prev = blank; blank = j;
+    }
+  } while (t.every((v, i) => v === goal[i]));
+  R = {n, t, goal, near, moves: 0};
+  $('controls').innerHTML = '<button class="big alt" type="button" id="diff">あきらめる</button>';
+  $('diff').addEventListener('click', () => { if (!locked) endRound(0, 1); });
+  drawSlide();
+}
+function drawSlide(){
+  const {n, t, goal, near} = R;
+  $('stage').innerHTML = `<div class="prompt"><b>1から順</b>に並べる（右下を空ける）　${R.moves}回</div><div class="cells" id="cells" style="grid-template-columns:repeat(${n},1fr)"></div><div class="mark"></div>`;
+  t.forEach((v, i) => {
+    const b = document.createElement('button'); b.type = 'button';
+    if (!v){ b.className = 'blank'; b.disabled = true; b.setAttribute('aria-label', '空き'); }
+    else {
+      b.textContent = v;
+      b.addEventListener('click', () => {
+        if (locked) return;
+        const blank = t.indexOf(0);
+        if (!near(i).includes(blank)) return;
+        t[blank] = v; t[i] = 0; R.moves++; drawSlide();
+        if (t.every((x, j) => x === goal[j])) mark(true, () => endRound(1, 1));
+      });
+    }
+    $('cells').appendChild(b);
+  });
+}
+
+/* ---------- 起動 ---------- */
+function boot(data){ loadSave(data); renderHome(); }
+const hot = window.claude && window.claude.hot;
+boot({});
+try {
+  if (hot && hot.snapshot) hot.snapshot(() => ({lv: save.lv, best: save.best, days: save.days, hist: save.hist}));
+  if (hot && hot.ready) hot.ready(d => { if (d && d.lv && !S){ loadSave(d); renderHome(); } });
+} catch(e){}
+
+/* ---------- ホーム画面に置く ----------
+   自分の置き場所（https）でじかに開いたときだけ働く。Artifactの中では何もしない。 */
+try {
+  const direct = window.top === window && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+  if (direct && !hot){
+    const link = (rel, href) => { const l = document.createElement('link'); l.rel = rel; l.href = href; document.head.appendChild(l); };
+    link('manifest', 'manifest.webmanifest');
+    link('apple-touch-icon', 'icon-180.png');
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+} catch(e){}
+</script>
+</body>
+</html>
