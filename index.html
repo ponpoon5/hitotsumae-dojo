@@ -227,14 +227,14 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = rnd(i +
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------- 保存 ---------- */
-let save = {lv:{}, best:{}, days:{}, hist:{}};
+let save = {lv:{}, best:{}, days:{}, hist:{}, at:{}};
 function loadSave(extra){
   try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e){ $('note').textContent = 'この環境では成績を残せません。'; }
   if (extra && extra.lv) Object.assign(save, extra);
-  save.hist = save.hist || {};
+  save.hist = save.hist || {}; save.at = save.at || {};
   for (const g in GAMES){ save.lv[g] = save.lv[g] || GAMES[g].start; save.best[g] = save.best[g] || save.lv[g]; save.hist[g] = save.hist[g] || {}; }
 }
-function store(){ try { localStorage.setItem(KEY, JSON.stringify(save)); } catch(e){} }
+function store(){ try { localStorage.setItem(KEY, JSON.stringify(save)); } catch(e){} syncPush(); }
 const dayKey = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 
 /* ---------- 推移（その日の終わりの難しさを日ごとに1点） ---------- */
@@ -270,6 +270,7 @@ function beep(ok){
 function show(id){ for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); }
 
 function renderHome(){
+  syncApply();
   const menu = $('menu'); menu.innerHTML = '';
   const listed = GROUPS.flatMap(x => x.keys), rest = Object.keys(GAMES).filter(g => !listed.includes(g));
   const groups = rest.length ? GROUPS.concat([{name:'そのほか', aim:'', keys: rest}]) : GROUPS;
@@ -348,7 +349,7 @@ function endRound(correct, total){
   else { if (acc >= 0.85) next++; else if (acc < 0.6) next--; }
   next = Math.min(G.max, Math.max(G.min, next));
   S.rounds.push({lv, correct, total});
-  save.lv[g] = next; save.best[g] = Math.max(save.best[g], next); store();
+  save.lv[g] = next; save.best[g] = Math.max(save.best[g], next); save.at[g] = Date.now(); store();
   const over = S.left <= 0;
   const move = next > lv ? `あがりました → ${next}${G.unit}` : next < lv ? `さがりました → ${next}${G.unit}` : `そのまま ${lv}${G.unit}`;
   $('stage').innerHTML = `<div class="between"><div class="prompt">${lv}${G.unit}の結果</div><div class="score">${correct} / ${total}</div><div class="move">${move}</div></div>`;
@@ -359,7 +360,7 @@ function endRound(correct, total){
 function endSession(){
   clearInterval(ticker); clearLimit();
   const g = S.game, G = GAMES[g], used = Math.round(SESSION_SEC - S.left);
-  if (S.rounds.length){ const k = dayKey(new Date()); save.days[k] = (save.days[k] || 0) + used; save.hist[g][k] = save.lv[g]; store(); }
+  if (S.rounds.length){ const k = dayKey(new Date()); save.days[k] = (save.days[k] || 0) + used; save.hist[g][k] = save.lv[g]; save.at[g] = Date.now(); store(); }
   const c = S.rounds.reduce((a, r) => a + r.correct, 0), t = S.rounds.reduce((a, r) => a + r.total, 0);
   const up = save.lv[g] - S.startLv;
   $('stamp').innerHTML = !S.rounds.length ? 'また<br>あした' : up > 0 ? 'よく<br>のびた' : S.left <= 0 ? '5分<br>やりきり' : 'ここまで';
@@ -1157,6 +1158,85 @@ function drawSlide(){
   });
 }
 
+/* ---------- 記録を預けてそろえる ----------
+   Artifactで開いているときだけ働く。記録をClaude側の預かり所（本人だけが読める場所）に置き、
+   ほかの端末で開いても同じ記録になるようにする。預かり所が答えるまでは何も書きこまない。 */
+const SYNC = {doc: null, ready: false, remote: null, busy: false, again: false, timer: 0};
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+function stable(v){
+  if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
+  return JSON.stringify(v);
+}
+const syncBody = () => ({lv: save.lv, best: save.best, days: save.days, hist: save.hist, at: save.at});
+/* 預かり所の記録を手元に合わせる。ゲームごとに、あとから変えたほうの難しさを残す。どちらの端末で合わせても同じ結果になる */
+function syncMerge(r){
+  const num = x => (typeof x === 'number' && isFinite(x)) ? x : 0;
+  const obj = x => (x && typeof x === 'object') ? x : {};
+  const rl = obj(r.lv), rb = obj(r.best), rh = obj(r.hist), ra = obj(r.at), rd = obj(r.days);
+  for (const g in GAMES){
+    const G = GAMES[g], ok = v => v >= G.min && v <= G.max;
+    const lv = Math.round(num(rl[g])), a = num(ra[g]), mine = num(save.at[g]);
+    const theirs = a > mine;
+    if (ok(lv)){
+      if (theirs){ save.lv[g] = lv; save.at[g] = a; }
+      else if (a === mine) save.lv[g] = Math.max(save.lv[g], lv);
+    }
+    const b = Math.round(num(rb[g]));
+    save.best[g] = Math.max(save.best[g], save.lv[g], ok(b) ? b : 0);
+    const hs = obj(rh[g]);
+    for (const k in hs){
+      const v = Math.round(num(hs[k]));
+      if (!DAY.test(k) || !ok(v)) continue;
+      const cur = save.hist[g][k];
+      save.hist[g][k] = cur == null ? v : theirs ? v : a === mine ? Math.max(cur, v) : cur;
+    }
+  }
+  for (const k in rd){ if (DAY.test(k) && num(rd[k]) > 0) save.days[k] = Math.max(save.days[k] || 0, num(rd[k])); }
+}
+/* 遊んでいる最中には合わせない。最初の画面を出すときに合わせる */
+function syncApply(){
+  if (!SYNC.remote) return false;
+  const r = SYNC.remote; SYNC.remote = null;
+  const before = stable(syncBody());
+  syncMerge(r);
+  const after = stable(syncBody());
+  if (after !== before){ try { localStorage.setItem(KEY, JSON.stringify(save)); } catch(e){} }
+  if (after !== stable({lv: r.lv || {}, best: r.best || {}, days: r.days || {}, hist: r.hist || {}, at: r.at || {}})) syncPush();
+  return after !== before;
+}
+/* 書きこみは1度に1つ。重なったら、終わってからもう1度だけ送る */
+function syncPush(){
+  if (!SYNC.doc || !SYNC.ready) return;
+  if (SYNC.busy){ SYNC.again = true; return; }
+  SYNC.busy = true;
+  SYNC.doc.set(JSON.parse(JSON.stringify(syncBody()))).then(() => syncSay(true), () => syncSay(false)).then(() => {
+    SYNC.busy = false;
+    if (SYNC.again){ SYNC.again = false; syncPush(); }
+  });
+}
+function syncSay(ok){
+  $('note').textContent = ok ? '記録はClaudeに預けてあり、どの端末で開いても同じになります。'
+                             : 'いまは預かり所につながりません。この端末の記録で進め、つながったらそろえます。';
+}
+async function syncStart(){
+  try {
+    if (!window.claude || !window.claude.use) return;
+    const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    const uid = user && await user.id();
+    if (!db || !uid) return;
+    SYNC.doc = db.doc('data/users/' + uid + '/dojo');
+    SYNC.timer = setTimeout(() => { if (!SYNC.ready) syncSay(false); }, 10000);
+    SYNC.doc.onSnapshot(snap => {
+      if (snap.metadata && snap.metadata.fromCache && !snap.exists) return;
+      const d = snap.exists ? snap.data() : {};
+      if (snap.metadata && snap.metadata.hasPendingWrites) return;
+      if (!(snap.metadata && snap.metadata.fromCache)){ SYNC.ready = true; clearTimeout(SYNC.timer); syncSay(true); }
+      SYNC.remote = JSON.parse(JSON.stringify(d || {}));
+      if (syncApply() && !S && $('home').classList.contains('on')) renderHome();
+    }, () => { clearTimeout(SYNC.timer); SYNC.doc = null; syncSay(false); });
+  } catch(e){}
+}
+
 /* ---------- 記録の持ち出し・取りこみ ----------
    記録は開いた場所ごとに別々に残るので、文字にして別の場所へ運べるようにする */
 const SITE = 'https://ponpoon5.github.io/hitotsumae-dojo/';
@@ -1178,7 +1258,7 @@ function mergeSave(d){
   const num = x => (typeof x === 'number' && isFinite(x)) ? x : 0;
   for (const g in GAMES){
     const G = GAMES[g], lv = Math.round(num(d.lv[g]));
-    if (lv >= G.min && lv <= G.max) save.lv[g] = lv;
+    if (lv >= G.min && lv <= G.max){ if (lv !== save.lv[g]) save.at[g] = Date.now(); save.lv[g] = lv; }
     save.best[g] = Math.min(G.max, Math.max(save.best[g], save.lv[g], Math.round(num(d.best && d.best[g]))));
     const hs = d.hist && d.hist[g];
     if (hs && typeof hs === 'object') for (const k in hs){
@@ -1251,6 +1331,7 @@ function boot(data){ loadSave(data); renderHome(); }
 const hot = window.claude && window.claude.hot;
 boot({});
 renderMove();
+syncStart();
 try {
   if (location.hash.indexOf('rec=') >= 0){
     const d = unpackSave(location.hash);
@@ -1260,7 +1341,7 @@ try {
   }
 } catch(e){}
 try {
-  if (hot && hot.snapshot) hot.snapshot(() => ({lv: save.lv, best: save.best, days: save.days, hist: save.hist}));
+  if (hot && hot.snapshot) hot.snapshot(() => ({lv: save.lv, best: save.best, days: save.days, hist: save.hist, at: save.at}));
   if (hot && hot.ready) hot.ready(d => { if (d && d.lv && !S){ loadSave(d); renderHome(); } });
 } catch(e){}
 
