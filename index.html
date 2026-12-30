@@ -44,6 +44,9 @@ button:focus-visible{outline:3px solid var(--pencil);outline-offset:2px}
 .game{flex:none}
 .grp{flex:none;margin:10px 0 0;font-family:var(--display);font-weight:400;font-size:19px;line-height:1.3;border-bottom:2px solid var(--pencil);padding-bottom:3px}
 .grp:first-child{margin-top:0}
+/* 全画面 */
+.full{flex:none;align-self:flex-end;width:auto;margin:0 0 -34px;position:relative;z-index:1;font-family:var(--body);font-size:13px;font-weight:700;background:var(--card);color:var(--ink);border:1.5px solid var(--ink);border-radius:6px;min-height:36px;padding:4px 10px}
+.full[hidden]{display:none}
 /* 記録の持ち出し・取りこみ */
 .move{flex:none;margin-top:10px;font-size:14px}
 .move .row{display:flex;gap:8px}
@@ -157,6 +160,7 @@ th{font-weight:700;color:var(--graphite);font-size:12px}
 <div id="app">
 
   <section class="screen on" id="home">
+    <button type="button" class="full" id="full" hidden>全画面にする</button>
     <h1>ひとつ<span>前</span>道場</h1>
     <p class="lead">いま見ているものを覚えながら、少し前のものを答える。1回5分。</p>
     <div class="week" id="week"></div>
@@ -1331,6 +1335,24 @@ function boot(data){ loadSave(data); renderHome(); }
 const hot = window.claude && window.claude.hot;
 boot({});
 renderMove();
+/* 全画面：使える環境でだけボタンを出す。押した流れの中で切りかえる */
+try {
+  const fb = $('full'), root = document.documentElement;
+  const on = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const can = root.requestFullscreen || root.webkitRequestFullscreen;
+  if (can && (document.fullscreenEnabled || document.webkitFullscreenEnabled)){
+    fb.hidden = false;
+    const label = () => { fb.textContent = on() ? '全画面をやめる' : '全画面にする'; };
+    fb.addEventListener('click', () => {
+      try {
+        const r = on() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : can.call(root);
+        if (r && r.catch) r.catch(() => { fb.hidden = true; });
+      } catch(e){ fb.hidden = true; }
+    });
+    document.addEventListener('fullscreenchange', label);
+    document.addEventListener('webkitfullscreenchange', label);
+  }
+} catch(e){}
 syncStart();
 try {
   if (location.hash.indexOf('rec=') >= 0){
