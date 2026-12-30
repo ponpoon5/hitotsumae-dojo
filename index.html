@@ -44,6 +44,14 @@ button:focus-visible{outline:3px solid var(--pencil);outline-offset:2px}
 .game{flex:none}
 .grp{flex:none;margin:10px 0 0;font-family:var(--display);font-weight:400;font-size:19px;line-height:1.3;border-bottom:2px solid var(--pencil);padding-bottom:3px}
 .grp:first-child{margin-top:0}
+/* 記録の持ち出し・取りこみ */
+.move{flex:none;margin-top:10px;font-size:14px}
+.move .row{display:flex;gap:8px}
+.move button,.move a.go{flex:1;font-family:var(--body);font-size:14px;font-weight:700;background:var(--card);color:var(--ink);border:1.5px solid var(--ink);border-radius:6px;min-height:42px;padding:6px 8px;text-align:center;text-decoration:none;display:grid;place-items:center}
+.move button.do{background:var(--ink);color:#fff}
+.move textarea{width:100%;height:74px;margin:8px 0;font-family:ui-monospace,monospace;font-size:12px;border:1.5px solid var(--ink);border-radius:6px;padding:6px;background:var(--card);color:var(--ink);resize:none;word-break:break-all}
+.move p{margin:8px 0;line-height:1.6;color:var(--graphite)}
+.move p.say{color:var(--pencil);font-weight:700}
 .grp small{display:block;font-family:var(--body);font-size:12px;color:var(--graphite)}
 .spark{grid-column:1/-1;display:block;width:100%;height:30px;margin-top:4px}
 .spark polyline,.chart polyline{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
@@ -154,6 +162,7 @@ th{font-weight:700;color:var(--graphite);font-size:12px}
     <div class="week" id="week"></div>
     <div class="menu" id="menu"></div>
     <p class="note" id="note">成績はこの端末のブラウザに残ります。</p>
+    <div class="move" id="move"></div>
   </section>
 
   <section class="screen" id="play">
@@ -1148,10 +1157,108 @@ function drawSlide(){
   });
 }
 
+/* ---------- 記録の持ち出し・取りこみ ----------
+   記録は開いた場所ごとに別々に残るので、文字にして別の場所へ運べるようにする */
+const SITE = 'https://ponpoon5.github.io/hitotsumae-dojo/';
+function packSave(){
+  const s = JSON.stringify({v:1, lv: save.lv, best: save.best, days: save.days, hist: save.hist});
+  return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function unpackSave(text){
+  try {
+    let t = String(text || '').replace(/\s+/g, '');
+    const i = t.indexOf('rec='); if (i >= 0) t = t.slice(i + 4);
+    if (!t) return null;
+    t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '=';
+    const d = JSON.parse(decodeURIComponent(escape(atob(t))));
+    return d && typeof d.lv === 'object' && d.lv ? d : null;
+  } catch(e){ return null; }
+}
+function mergeSave(d){
+  const num = x => (typeof x === 'number' && isFinite(x)) ? x : 0;
+  for (const g in GAMES){
+    const G = GAMES[g], lv = Math.round(num(d.lv[g]));
+    if (lv >= G.min && lv <= G.max) save.lv[g] = lv;
+    save.best[g] = Math.min(G.max, Math.max(save.best[g], save.lv[g], Math.round(num(d.best && d.best[g]))));
+    const hs = d.hist && d.hist[g];
+    if (hs && typeof hs === 'object') for (const k in hs){
+      const v = Math.round(num(hs[k]));
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && v >= G.min && v <= G.max) save.hist[g][k] = v;
+    }
+  }
+  if (d.days && typeof d.days === 'object') for (const k in d.days){
+    if (/^\d{4}-\d{2}-\d{2}$/.test(k) && num(d.days[k]) > 0) save.days[k] = Math.max(save.days[k] || 0, num(d.days[k]));
+  }
+  store();
+}
+function renderMove(mode, arg){
+  const box = $('move'); box.innerHTML = '';
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; box.appendChild(e); return e; };
+  const btn = (parent, text, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; if (cls) b.className = cls; b.addEventListener('click', fn); parent.appendChild(b); return b; };
+  const row = () => el('div', 'row');
+  if (!mode){
+    const r = row();
+    btn(r, '記録を持ち出す', '', () => renderMove('out'));
+    btn(r, '記録を取りこむ', '', () => renderMove('in'));
+    if (arg) el('p', 'say', arg);
+    return;
+  }
+  if (mode === 'out'){
+    const url = SITE + '#rec=' + packSave();
+    el('p', '', 'この端末の記録を文字にしました。下の文字を写して、取りこみたい側の「記録を取りこむ」に貼ります。');
+    const ta = el('textarea'); ta.readOnly = true; ta.value = url;
+    ta.addEventListener('focus', () => ta.select());
+    const say = el('p', 'say');
+    const r = row();
+    btn(r, '文字を写す', 'do', () => {
+      const done = ok => { say.textContent = ok ? '写しました。' : '写せませんでした。上の文字を長押しして写してください。'; };
+      const old = () => { try { ta.focus(); ta.select(); done(document.execCommand('copy')); } catch(e){ done(false); } };
+      try { navigator.clipboard.writeText(url).then(() => done(true), old); } catch(e){ old(); }
+    });
+    btn(r, 'とじる', '', () => renderMove());
+    if (location.href.indexOf(SITE) !== 0){
+      el('p', '', 'この端末のブラウザへ運ぶだけなら、下を押すと記録つきで開きます。ホーム画面に置いたものへは、文字を写して貼るほうが確かです。');
+      const a = document.createElement('a'); a.className = 'go'; a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '記録つきで道場を開く';
+      row().appendChild(a);
+    }
+    return;
+  }
+  if (mode === 'in'){
+    el('p', '', '持ち出した文字をここに貼ってください。');
+    const ta = el('textarea'); ta.value = arg || '';
+    const say = el('p', 'say');
+    const r = row();
+    btn(r, '中身を確かめる', 'do', () => {
+      const d = unpackSave(ta.value);
+      if (!d){ say.textContent = '読み取れませんでした。文字が途中で切れていないか確かめてください。'; return; }
+      renderMove('ask', d);
+    });
+    btn(r, 'とじる', '', () => renderMove());
+    return;
+  }
+  if (mode === 'ask'){
+    const d = arg, days = d.days ? Object.keys(d.days).length : 0;
+    const changed = Object.keys(GAMES).filter(g => d.lv[g] && d.lv[g] !== save.lv[g]).length;
+    el('p', '', `遊んだ日 ${days}日ぶんの記録です。難しさがいまとちがうのは ${changed}種類。取りこむと、難しさは持ち出した側に合わせ、最高と遊んだ日は両方を合わせます。`);
+    const r = row();
+    btn(r, '取りこむ', 'do', () => { mergeSave(d); renderHome(); renderMove(null, '取りこみました。'); });
+    btn(r, 'やめる', '', () => renderMove());
+  }
+}
+
 /* ---------- 起動 ---------- */
 function boot(data){ loadSave(data); renderHome(); }
 const hot = window.claude && window.claude.hot;
 boot({});
+renderMove();
+try {
+  if (location.hash.indexOf('rec=') >= 0){
+    const d = unpackSave(location.hash);
+    history.replaceState(null, '', location.pathname + location.search);
+    if (d){ renderMove('ask', d); $('move').scrollIntoView(); }
+    else renderMove(null, '番地についていた記録は読み取れませんでした。');
+  }
+} catch(e){}
 try {
   if (hot && hot.snapshot) hot.snapshot(() => ({lv: save.lv, best: save.best, days: save.days, hist: save.hist}));
   if (hot && hot.ready) hot.ready(d => { if (d && d.lv && !S){ loadSave(d); renderHome(); } });
