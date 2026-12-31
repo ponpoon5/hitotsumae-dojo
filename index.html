@@ -632,7 +632,7 @@ function tapOrder(b, idx){
 
 /* ---------- おなじ記号（一致のNバック） ---------- */
 function startSym(n){
-  const total = 15, SY = makeGlyphs(6), seq = [];
+  const total = 15, SY = ['●','▲','■','◆','★','✚'], seq = [];
   for (let i = 0; i < total + n; i++){
     if (i >= n && Math.random() < 0.4) seq.push(seq[i - n]);
     else {
@@ -675,7 +675,7 @@ async function nextSwap(){
   $('stage').innerHTML = `<div class="prompt" id="op">${t > 1 ? `印の札を${t}枚${distinct ? '、記号ごとに' : ''}` : '印のついた札を'}おぼえる</div><div class="swaprow" id="row"></div>` + dotsHtml(res, total) + '<div class="mark"></div>';
   const row = $('row'), cards = [];
   const targets = shuffle([...Array(c).keys()]).slice(0, t);
-  const syms = distinct ? makeGlyphs(t) : targets.map(() => '★');
+  const syms = distinct ? shuffle(['★','●','▲','◆','✚']).slice(0, t) : targets.map(() => '★');
   const reveal = on => targets.forEach((ci, k) => { cards[ci].classList.toggle('lit', on); cards[ci].innerHTML = on ? syms[k] : ''; });
   const picked = new Set();
   let ready = false, q = 0;
@@ -728,7 +728,7 @@ async function nextSwap(){
 
 /* ---------- ペアめくり ---------- */
 function startPair(k){
-  const SY = makeGlyphs(k), deck = shuffle(SY.concat(SY));
+  const SY = shuffle(['●','▲','■','◆','★','✚','♪','☂','☀','♣']).slice(0, k), deck = shuffle(SY.concat(SY));
   const my = R = {k, turns: 0, found: 0, open: []};
   $('stage').innerHTML = `<div class="prompt" id="op">同じ記号を2枚そろえる</div><div class="cells" id="cells" style="grid-template-columns:repeat(${deck.length > 12 ? 5 : 4},1fr)"></div><div class="mark"></div>`;
   const cells = $('cells');
@@ -915,7 +915,7 @@ async function nextTally(){
   if (R.trial >= total) return endRound(res.filter(Boolean).length, total);
   const alive = () => S && R === my && R.trial === myTrial;
   const next = () => { if (alive()){ R.trial++; nextTally(); } };
-  const [nb, nu] = TALLY_LV[lv], names = makeGlyphs(nb), vals = names.map(() => 1 + rnd(5));
+  const [nb, nu] = TALLY_LV[lv], names = ['●','▲','■','◆','★'].slice(0, nb), vals = names.map(() => 1 + rnd(5));
   $('controls').innerHTML = '';
   $('stage').innerHTML = '<div class="prompt" id="op">はじめの数をおぼえる</div><div class="tally" id="tl">' +
     names.map((n, i) => `<div class="box"><b>${n}</b><span>${vals[i]}</span></div>`).join('') +
@@ -1762,7 +1762,7 @@ async function nextChange(){
   if (R.trial >= total) return endRound(res.filter(Boolean).length, total);
   const alive = () => S && R === my && R.trial === myTrial;
   const next = () => { if (alive()){ R.trial++; nextChange(); } };
-  const SY = makeGlyphs(6);
+  const SY = ['●','▲','■','◆','★','✚'];
   const pos = shuffle([...Array(16).keys()]).slice(0, k), sym = pos.map(() => SY[rnd(6)]), ci = rnd(k);
   let ns; do { ns = SY[rnd(6)]; } while (ns === sym[ci]);
   $('controls').innerHTML = '';
@@ -1872,7 +1872,7 @@ function nextTime(){
 
 /* ---------- 二つおくれ（場所と形を同時に、Nつ前とくらべる） ---------- */
 function startDual(n){
-  const total = 10 + 2 * n, G5 = makeGlyphs(5), seq = [];
+  const total = 10 + 2 * n, G5 = ['●','▲','■','◆','★'], seq = [];
   for (let i = 0; i < total + n; i++){
     let p, g;
     if (i >= n && Math.random() < 0.35) p = seq[i - n].p; else do { p = rnd(9); } while (i >= n && p === seq[i - n].p);
