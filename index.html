@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ひとつ前道場">
-<meta name="claude:search" content="スマホで遊ぶ5分間のワーキングメモリ訓練ゲーム。少し前に出た計算の答えや光ったマスを思い出して答えるNバック課題、耳で聞く計算、札の入れ替え追跡、ペアめくり、動く玉を目で追う課題、逆の順に答える課題、箱の中身を数え続ける課題、文を読みながらことばを覚える課題速く計算する課題、色と文字の食いちがいに答える課題、息抜きのパズルなど35種類があり、成績に応じて難しさが上下する。方眼ノートに赤鉛筆で丸つけをする見た目。脳トレ、Nバック、記憶力トレーニング。">
+<meta name="claude:search" content="スマホで遊ぶ5分間のワーキングメモリ訓練ゲーム。少し前に出た計算の答えや光ったマスを思い出して答えるNバック課題、耳で聞く計算、札の入れ替え追跡、ペアめくり、動く玉を目で追う課題、逆の順に答える課題、箱の中身を数え続ける課題、文を読みながらことばを覚える課題速く計算する課題、色と文字の食いちがいに答える課題、息抜きのパズルなど42種類があり、成績に応じて難しさが上下する。方眼ノートに赤鉛筆で丸つけをする見た目。脳トレ、Nバック、記憶力トレーニング。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -236,16 +236,24 @@ const GAMES = {
   find:  {name:'さがし物', how:'言われた色と形の両方が合うものを見つけて押す。なければ「ない」を押す。', min:1, max:8, start:2, unit:'段'},
   anti:  {name:'反対がわ', how:'丸が左か右に出る。青なら出た側、赤なら反対側を押す。', min:1, max:8, start:2, unit:'段'},
   time:  {name:'ぴったり止め', how:'時計を見ずに、言われた秒数ちょうどで止める。段が上がると、ゆるされるずれが小さくなる。', min:1, max:8, start:2, unit:'段', trial:true},
+  dual:  {slow:true, name:'二つおくれ', how:'マスに形が1つずつ出る。Nつ前とくらべて、場所が同じか、形が同じかを両方答える。', min:1, max:6, start:1, unit:'つ前'},
+  match: {name:'形えらび', how:'名前のつけにくい形を1つ覚えて、少し間をおいたあと、よく似た形の中から同じものを選ぶ。', min:1, max:8, start:2, unit:'段', trial:true},
+  rank:  {name:'くらべ並べ', how:'「あ ＞ か」のような大小が1つずつ出る。全部つなげて、大きい順に押す。', min:3, max:7, start:3, unit:'個', trial:true},
+  turn:  {name:'向きかえ', how:'はじめの向きから、右へ・左へ・うしろへと次々向きを変える。最後にどちらを向いているか答える。', min:1, max:8, start:2, unit:'段', trial:true},
+  series:{name:'ならび当て', how:'数の並びから決まりを見つけて、つぎに来る数を答える。', min:1, max:8, start:2, unit:'段'},
+  pick:  {name:'ひろい出し', how:'並んだかなの中から、言われた字を全部、時間内に押す。段が上がると探す字が2つになる。', min:1, max:8, start:2, unit:'段'},
+  ten:   {name:'あわせ算', how:'足すと言われた数になる2つを押して消していく。時間内に全部消す。', min:1, max:8, start:2, unit:'段'},
   word:  {name:'ことば持ち', how:'文が正しいか答えながら、赤いことばを出た順に覚える。文をまちがえると不正解。', min:2, max:8, start:2, unit:'語', trial:true},
 };
 /* 最初の画面での並び。目的ごとにまとめる（ゲームを足したら、どれかの keys に入れる。入れ忘れは「そのほか」に出る） */
 const GROUPS = [
-  {name:'おくれて答える', aim:'新しいものを入れながら、少し前のものを保つ', keys:['calc','ear','grid','sym','sum']},
-  {name:'並べ直す・書き換える', aim:'覚えたものを頭の中で動かす', keys:['rev','digit','tally','last','chain','sort','rot']},
+  {name:'おくれて答える', aim:'新しいものを入れながら、少し前のものを保つ', keys:['calc','ear','grid','sym','sum','dual']},
+  {name:'並べ直す・書き換える', aim:'覚えたものを頭の中で動かす', keys:['rev','digit','tally','last','chain','sort']},
+  {name:'考えて決める', aim:'覚えるだけでなく、筋道を立てて答えを出す', keys:['rot','turn','rank','series']},
   {name:'目で追う', aim:'いくつものものに同時に注意を配る', keys:['swap','mot']},
-  {name:'場所を覚える', aim:'見た配置をそのまま保つ', keys:['order','shape','pair','change']},
+  {name:'場所を覚える', aim:'見た配置をそのまま保つ', keys:['order','shape','pair','change','match']},
   {name:'しながら覚える', aim:'別の作業をこなしつつ保つ', keys:['word','span']},
-  {name:'すばやくこなす', aim:'覚えるのではなく、速く正確に処理する', keys:['fast','cmp','trail','glance','odd','find']},
+  {name:'すばやくこなす', aim:'覚えるのではなく、速く正確に処理する', keys:['fast','cmp','trail','glance','odd','find','pick','ten']},
   {name:'つられない', aim:'出やすい答えをおさえて、決まりどおりに答える', keys:['ink','mid','rule','stop','anti']},
   {name:'ひと休み', aim:'時間に追われずに、じっくり取り組む', keys:['lights','slide','stroke','time']},
 ];
@@ -366,7 +374,7 @@ function startRound(){
   $('level').textContent = `${GAMES[g].name}　${lv}${GAMES[g].unit}`;
   locked = false; S.running = true;
   $('controls').innerHTML = '';
-  ({calc: startCalc, ear: n => startCalc(n, true), grid: startGrid, sym: startSym, order: startOrder, swap: startSwap, pair: startPair, word: startWord, rev: startRev, digit: startDigit, tally: startTally, mot: startMot, fast: startFast, cmp: startCmp, trail: startTrail, ink: startInk, mid: startMid, lights: startLights, slide: startSlide, last: startLast, shape: startShape, span: startSpan, glance: startGlance, odd: startOdd, rule: startRule, stop: startStop, stroke: startStroke, sum: startSum, chain: startChain, sort: startSort, rot: startRot, change: startChange, find: startFind, anti: startAnti, time: startTime})[g](lv);
+  ({calc: startCalc, ear: n => startCalc(n, true), grid: startGrid, sym: startSym, order: startOrder, swap: startSwap, pair: startPair, word: startWord, rev: startRev, digit: startDigit, tally: startTally, mot: startMot, fast: startFast, cmp: startCmp, trail: startTrail, ink: startInk, mid: startMid, lights: startLights, slide: startSlide, last: startLast, shape: startShape, span: startSpan, glance: startGlance, odd: startOdd, rule: startRule, stop: startStop, stroke: startStroke, sum: startSum, chain: startChain, sort: startSort, rot: startRot, change: startChange, find: startFind, anti: startAnti, time: startTime, dual: startDual, match: startMatch, rank: startRank, turn: startTurn, series: startSeries, pick: startPick, ten: startTen})[g](lv);
 }
 
 function endRound(correct, total){
@@ -412,8 +420,8 @@ $('again').addEventListener('click', renderHome);
 
 /* 答える時間の限り（秒）。止まって唱え直せないようにする。切れたら不正解で先へ進む */
 const LIMIT = {calc: 7, ear: 9, grid: 5, sym: 5, word: 6};
-let limitTimer = null;
-function clearLimit(){ clearTimeout(limitTimer); limitTimer = null; }
+let limitTimer = null, entryTimer = null;
+function clearLimit(){ clearTimeout(limitTimer); limitTimer = null; clearTimeout(entryTimer); }
 function startLimit(sec, onTimeout){
   clearLimit();
   const bar = document.createElement('div'); bar.className = 'limit'; bar.innerHTML = '<i></i>';
@@ -425,25 +433,43 @@ function startLimit(sec, onTimeout){
 
 /* 覚える記号。●や▲のような呼び名のある形だと言葉で覚えられてしまうので、
    3×3の点を5本の線でつないだ、名前のつけにくい形をその回ごとに作る。たがいに線が2本までしか重ならないものを選ぶ */
-function makeGlyphs(n){
-  const out = [], sets = []; let tries = 0;
-  while (out.length < n){
+const GL_EDGES = (() => {
+  const o = [];
+  for (let a = 0; a < 9; a++) for (let b = a + 1; b < 9; b++)
+    if (Math.abs(a % 3 - b % 3) <= 1 && Math.abs(Math.floor(a / 3) - Math.floor(b / 3)) <= 1) o.push(a + '-' + b);
+  return o;
+})();
+function glyphSvg(ed){
+  return '<svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="' + [...ed].map(e => {
+    const [a, b] = e.split('-').map(Number);
+    return `M${4 + a % 3 * 8} ${4 + Math.floor(a / 3) * 8}L${4 + b % 3 * 8} ${4 + Math.floor(b / 3) * 8}`;
+  }).join('') + '"/></svg>';
+}
+function glyphWalk(){
+  for (;;){
     let pt = rnd(9), guard = 0; const ed = new Set();
     while (ed.size < 5 && guard++ < 80){
       const x = pt % 3, y = (pt - x) / 3, nx = x + rnd(3) - 1, ny = y + rnd(3) - 1, q = ny * 3 + nx;
       if (nx < 0 || ny < 0 || nx > 2 || ny > 2 || q === pt) continue;
       ed.add(Math.min(pt, q) + '-' + Math.max(pt, q)); pt = q;
     }
-    if (ed.size < 5) continue;
-    const lim = ++tries > 600 ? 3 : 2;
+    if (ed.size === 5) return ed;
+  }
+}
+/* 線がひとつながりか */
+function glyphJoined(z){
+  const es = [...z].map(e => e.split('-')), seen = new Set(es[0]); let grew = true;
+  while (grew){ grew = false; for (const [x, y] of es) if (seen.has(x) !== seen.has(y)){ seen.add(x); seen.add(y); grew = true; } }
+  return es.every(([x]) => seen.has(x));
+}
+function makeGlyphs(n){
+  const sets = []; let tries = 0;
+  while (sets.length < n){
+    const ed = glyphWalk(), lim = ++tries > 600 ? 3 : 2;
     if (sets.some(z => [...ed].filter(e => z.has(e)).length > lim)) continue;
     sets.push(ed);
-    out.push('<svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="' + [...ed].map(e => {
-      const [a, b] = e.split('-').map(Number);
-      return `M${4 + a % 3 * 8} ${4 + Math.floor(a / 3) * 8}L${4 + b % 3 * 8} ${4 + Math.floor(b / 3) * 8}`;
-    }).join('') + '"/></svg>');
   }
-  return out;
+  return sets.map(glyphSvg);
 }
 
 /* 丸つけ */
@@ -796,6 +822,19 @@ function digitPad(on){
   }
 }
 
+/* 何けたかの数で答える問題の丸つけ。合えばすぐ正解。
+   ちがっていても、打っている途中で次へ進まないように、少し待ってから不正解にする（待つ間に続きを打てる） */
+function entryCheck(want, typed, show, judge){
+  clearTimeout(entryTimer);
+  if (typed === want) return judge(true);
+  show(typed);
+  if (typed.length > want.length) return judge(false);
+  const my = R, tok = () => R.step === undefined ? R.trial : R.step, at = tok();
+  const late = ms => { entryTimer = setTimeout(() => { if (S && R === my && tok() === at && !locked) judge(false); }, ms); };
+  if (typed.length === want.length) late(700);
+  else if (!want.startsWith(typed)) late(1500);
+}
+
 /* ---------- 逆さ押し（光った順の逆） ---------- */
 function startRev(k){ R = {k, total: 5, trial: 0, res: []}; nextRev(); }
 async function nextRev(){
@@ -1026,16 +1065,14 @@ const FAST_SEC = [null, 3.5, 3.5, 4, 5, 5, 7, 8, 9, 7.5, 6];
 function startFast(lv){
   R = {lv, total: 20, step: 0, res: [], sec: FAST_SEC[lv], cur: null, typed: ''};
   digitPad(d => {
-    const want = String(R.cur.val); R.typed += d;
-    if (!want.startsWith(R.typed)) return fastJudge(false);
-    if (R.typed === want) return fastJudge(true);
-    $('ans').textContent = 'こたえ　' + R.typed;
+    R.typed += d;
+    entryCheck(String(R.cur.val), R.typed, t => { $('ans').textContent = 'こたえ　' + t; }, fastJudge);
   });
   drawFast();
 }
 function fastJudge(ok){
   clearLimit(); R.res.push(ok);
-  $('ans').textContent = (ok ? 'こたえ　' : '正解は　') + R.cur.val;
+  $('ans').textContent = (ok ? 'こたえ　' : (R.typed ? R.typed + ' ではなく　' : '') + '正解は　') + R.cur.val;
   mark(ok, () => { R.step++; drawFast(); });
 }
 function drawFast(){
@@ -1367,17 +1404,15 @@ function startGlance(lv){
   R = {lv, total: 12, step: 0, res: [], cur: 0, typed: '', open: false};
   digitPad(d => {
     if (!R.open) return;
-    const want = String(R.cur); R.typed += d;
-    if (!want.startsWith(R.typed)) return glanceJudge(false);
-    if (R.typed === want) return glanceJudge(true);
-    $('ans').textContent = 'こたえ　' + R.typed;
+    R.typed += d;
+    entryCheck(String(R.cur), R.typed, t => { $('ans').textContent = 'こたえ　' + t; }, glanceJudge);
   });
   drawGlance();
 }
 function glanceJudge(ok){
   if (!R.open) return;
   R.open = false; clearLimit(); R.res.push(ok);
-  $('ans').textContent = (ok ? 'こたえ　' : '正解は　') + R.cur;
+  $('ans').textContent = (ok ? 'こたえ　' : (R.typed ? R.typed + ' ではなく　' : '') + '正解は　') + R.cur;
   for (const el of document.querySelectorAll('#ar .dot')) el.style.visibility = '';
   const my = R;
   mark(ok, () => setTimeout(() => { if (S && R === my){ R.step++; drawGlance(); } }, ok ? 0 : 800));
@@ -1567,16 +1602,18 @@ function startSum(lv){
   digitPad(d => {
     if (!R.open) return;
     const want = String(R.seq[R.step] + R.seq[R.step - 1]); R.typed += d;
-    if (!want.startsWith(R.typed)) return sumJudge(false);
     if (R.typed === want) return sumJudge(true);
+    /* 1 から打ちはじめたら2けたの答えのつもりなので、2けためを待ってから丸つけする（答えは2〜18） */
+    if (R.typed === '1'){ $('ans').textContent = 'こたえ　1'; return; }
     $('ans').textContent = 'こたえ　' + R.typed;
+    return sumJudge(false);
   });
   drawSum();
 }
 function sumJudge(ok){
   if (!R.open) return;
   R.open = false; clearLimit(); R.res.push(ok);
-  if (!ok) $('ans').textContent = '正解は　' + (R.seq[R.step] + R.seq[R.step - 1]);
+  if (!ok) $('ans').textContent = (R.typed ? 'こたえ　' + R.typed + '　→　' : '') + '正解は　' + (R.seq[R.step] + R.seq[R.step - 1]);
   mark(ok, () => { R.step++; drawSum(); });
 }
 function drawSum(){
@@ -1618,11 +1655,13 @@ async function nextChain(){
   digitPad(d => {
     if (!ready || !alive()) return;
     typed += d;
-    if (typed === want){ ready = false; dg.textContent = want; res.push(true); return mark(true, next); }
-    if (want.startsWith(typed)){ dg.textContent = typed; return beep(true); }
-    ready = false; res.push(false);
-    $('op').textContent = '正解'; dg.textContent = want;
-    mark(false, () => setTimeout(next, 1500));
+    entryCheck(want, typed, t => { dg.textContent = t; }, ok => {
+      if (!ready || !alive()) return;
+      ready = false; clearTimeout(entryTimer); res.push(ok);
+      if (ok){ dg.textContent = want; return mark(true, next); }
+      $('op').textContent = `${typed} ではなく、正解は`; dg.textContent = want;
+      mark(false, () => setTimeout(next, 1500));
+    });
   });
 }
 
@@ -1829,6 +1868,253 @@ function nextTime(){
     t0 = performance.now(); $('go').textContent = '止める'; $('dg').textContent = '…'; $('time').style.visibility = 'hidden';
     setTimeout(() => { if (S && R === my && !done) finish(null); }, (target * 2 + 3) * 1000);
   });
+}
+
+/* ---------- 二つおくれ（場所と形を同時に、Nつ前とくらべる） ---------- */
+function startDual(n){
+  const total = 10 + 2 * n, G5 = makeGlyphs(5), seq = [];
+  for (let i = 0; i < total + n; i++){
+    let p, g;
+    if (i >= n && Math.random() < 0.35) p = seq[i - n].p; else do { p = rnd(9); } while (i >= n && p === seq[i - n].p);
+    if (i >= n && Math.random() < 0.35) g = seq[i - n].g; else do { g = rnd(5); } while (i >= n && g === seq[i - n].g);
+    seq.push({p, g});
+  }
+  R = {n, total, seq, G5, step: 0, res: []};
+  drawDual();
+}
+function drawDual(){
+  const {n, total, seq, G5, step, res} = R;
+  if (step >= total + n) return endRound(res.filter(Boolean).length, total);
+  const asking = step >= n, cur = seq[step];
+  $('stage').innerHTML = `<div class="prompt">${asking ? `<b>${n}つ前</b>とくらべる` : `おぼえる（あと${n - step}個で回答がはじまります）`}</div>` +
+    '<div class="cells" style="grid-template-columns:repeat(3,1fr);max-width:200px">' + [...Array(9).keys()].map(c => `<button type="button" disabled>${c === cur.p ? G5[cur.g] : ''}</button>`).join('') + '</div>' +
+    dotsHtml(res, total) + '<div class="mark"></div>';
+  if (!asking){
+    $('controls').innerHTML = '<button class="big" type="button" id="go">おぼえた</button>';
+    $('go').addEventListener('click', () => { if (locked) return; R.step++; drawDual(); });
+    return;
+  }
+  const truth = (cur.p === seq[step - n].p ? 1 : 0) + (cur.g === seq[step - n].g ? 2 : 0);
+  $('controls').innerHTML = '<div class="two">' + ['どちらもちがう','場所だけ同じ','形だけ同じ','両方同じ'].map((t, v) => `<button class="big alt" type="button" data-v="${v}" style="font-size:16px">${t}</button>`).join('') + '</div>';
+  const answer = v => { if (locked) return; clearLimit(); const ok = v === truth; res.push(ok); mark(ok, () => { R.step++; drawDual(); }); };
+  for (const b of document.querySelectorAll('#controls button')) b.addEventListener('click', () => answer(+b.dataset.v));
+  startLimit(6, () => answer(-1));
+}
+
+/* ---------- 形えらび（形を覚えて、似た形の中から選ぶ） ---------- */
+/* 段ごとの [選ぶ数, にせものが本物とちがう線の本数, 待つ長さ(ミリ秒)] */
+const MATCH_LV = [null, [3,2,1000],[4,2,1500],[4,1,1500],[6,1,2000],[6,1,3000],[9,1,3000],[9,1,4500],[9,1,6000]];
+function startMatch(lv){ R = {lv, total: 5, trial: 0, res: []}; nextMatch(); }
+async function nextMatch(){
+  const my = R, myTrial = R.trial, {lv, total, res} = R;
+  if (R.trial >= total) return endRound(res.filter(Boolean).length, total);
+  const alive = () => S && R === my && R.trial === myTrial;
+  const next = () => { if (alive()){ R.trial++; nextMatch(); } };
+  const [nc, mut, wait] = MATCH_LV[lv], base = glyphWalk(), key = z => [...z].sort().join(' '), seen = new Set([key(base)]), opts = [base];
+  let tries = 0;
+  while (opts.length < nc){
+    const z = new Set(base);
+    for (let m = 0; m < mut; m++){ const out = [...z][rnd(z.size)]; z.delete(out); let e; do { e = GL_EDGES[rnd(GL_EDGES.length)]; } while (z.has(e) || base.has(e)); z.add(e); }
+    if (seen.has(key(z)) || (!glyphJoined(z) && ++tries < 500)) continue;
+    seen.add(key(z)); opts.push(z);
+  }
+  $('controls').innerHTML = '';
+  $('stage').innerHTML = `<div class="prompt" id="op">この形をおぼえる</div><div class="problem" id="dg">${glyphSvg(base)}</div>` + dotsHtml(res, total) + '<div class="mark"></div>';
+  await sleep(1300); if (!alive()) return;
+  $('dg').innerHTML = '&nbsp;'; $('op').textContent = '少し待つ';
+  await sleep(wait); if (!alive()) return;
+  $('stage').innerHTML = `<div class="prompt" id="op"><b>同じ形</b>を選ぶ</div><div class="cells" id="cells" style="grid-template-columns:repeat(${nc === 4 ? 2 : 3},1fr);max-width:${nc === 4 ? 190 : 270}px"></div>` + dotsHtml(res, total) + '<div class="mark"></div>';
+  let ready = true; const btn = [];
+  for (const z of shuffle(opts.slice())){
+    const b = document.createElement('button'); b.type = 'button'; b.innerHTML = glyphSvg(z); b.style.fontSize = '40px'; b.style.padding = '0';
+    b.addEventListener('click', () => {
+      if (!ready || locked) return;
+      ready = false; const ok = z === base; res.push(ok);
+      btn.find(x => x.z === base).b.classList.add('hit'); if (!ok) b.classList.add('miss');
+      mark(ok, () => setTimeout(next, ok ? 250 : 1300));
+    });
+    $('cells').appendChild(b); btn.push({z, b});
+  }
+}
+
+/* ---------- くらべ並べ（大小をつなげて順に並べる） ---------- */
+function startRank(k){ R = {k, total: 4, trial: 0, res: []}; nextRank(); }
+async function nextRank(){
+  const my = R, myTrial = R.trial, {k, total, res} = R;
+  if (R.trial >= total) return endRound(res.filter(Boolean).length, total);
+  const alive = () => S && R === my && R.trial === myTrial;
+  const next = () => { if (alive()){ R.trial++; nextRank(); } };
+  const want = shuffle('あかさたなはまやらわ'.split('')).slice(0, k);
+  const rel = shuffle([...Array(k - 1).keys()]).map(i => rnd(2) ? `${want[i]} ＞ ${want[i + 1]}` : `${want[i + 1]} ＜ ${want[i]}`);
+  $('controls').innerHTML = '';
+  $('stage').innerHTML = '<div class="prompt" id="op">大小を全部おぼえて、つなげる</div><div class="problem small" id="dg">&nbsp;</div>' + dotsHtml(res, total) + '<div class="mark"></div>';
+  const dg = $('dg');
+  await sleep(500);
+  for (const x of rel){
+    if (!alive()) return;
+    dg.textContent = x; await sleep(Math.max(1500, 2400 - k * 120));
+    dg.innerHTML = '&nbsp;'; await sleep(250);
+  }
+  if (!alive()) return;
+  $('stage').innerHTML = '<div class="prompt" id="op"><b>大きい順</b>に押す</div><div class="choices" id="ch"></div>' + dotsHtml(res, total) + '<div class="mark"></div>';
+  let ready = true, pos = 0;
+  for (const x of shuffle(want.slice())){
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = x;
+    b.addEventListener('click', () => {
+      if (!ready || locked || !alive()) return;
+      if (x === want[pos]){
+        b.disabled = true; pos++;
+        if (pos >= k){ ready = false; res.push(true); mark(true, next); } else beep(true);
+        return;
+      }
+      ready = false; res.push(false);
+      $('op').textContent = '正解：' + want.join(' ＞ ');
+      mark(false, () => setTimeout(next, 1800));
+    });
+    $('ch').appendChild(b);
+  }
+}
+
+/* ---------- 向きかえ（頭の中で向きを変え続ける） ---------- */
+function startTurn(lv){ R = {lv, total: 5, trial: 0, res: []}; nextTurn(); }
+async function nextTurn(){
+  const my = R, myTrial = R.trial, {lv, total, res} = R;
+  if (R.trial >= total) return endRound(res.filter(Boolean).length, total);
+  const alive = () => S && R === my && R.trial === myTrial;
+  const next = () => { if (alive()){ R.trial++; nextTurn(); } };
+  const DIR = ['上','右','下','左'], MOVE = [['右へ', 1], ['左へ', 3], ['うしろへ', 2]];
+  let d = lv >= 5 ? rnd(4) : 0;
+  $('controls').innerHTML = '';
+  $('stage').innerHTML = `<div class="prompt" id="op">はじめは<b>${DIR[d]}</b>を向いている</div><div class="problem small" id="dg">${DIR[d]}向き</div>` + dotsHtml(res, total) + '<div class="mark"></div>';
+  const dg = $('dg'), dur = Math.max(600, 1000 - lv * 50);
+  await sleep(1500);
+  if (alive()) $('op').textContent = '向きを変えつづける';
+  for (let i = 0; i < 2 + lv; i++){
+    if (!alive()) return;
+    const m = MOVE[rnd(lv >= 3 ? 3 : 2)]; d = (d + m[1]) % 4;
+    dg.textContent = m[0]; await sleep(dur);
+    dg.innerHTML = '&nbsp;'; await sleep(220);
+  }
+  if (!alive()) return;
+  $('op').innerHTML = 'いま<b>どちら向き</b>？'; dg.textContent = '？';
+  $('controls').innerHTML = '<div class="two">' + [0, 3, 1, 2].map(v => `<button class="big alt" type="button" data-v="${v}">${DIR[v]}</button>`).join('') + '</div>';
+  let ready = true;
+  for (const b of document.querySelectorAll('#controls button')) b.addEventListener('click', () => {
+    if (!ready || locked || !alive()) return;
+    ready = false; const ok = +b.dataset.v === d; res.push(ok);
+    dg.textContent = DIR[d] + '向き'; $('controls').innerHTML = '';
+    mark(ok, () => setTimeout(next, ok ? 200 : 1300));
+  });
+}
+
+/* ---------- ならび当て（並びの決まりを見つける） ---------- */
+const SERIES_LV = [null, [0], [0,1], [0,1,2], [2,3,4], [3,4,5], [4,5,6], [5,6,7], [3,4,5,6,7]];
+const SERIES_SEC = [null, 10, 10, 10, 12, 14, 16, 16, 14];
+function seriesMake(t){
+  const o = []; let a, b, d, e;
+  switch (t){
+    case 0: a = 1 + rnd(20); d = 1 + rnd(9); for (let i = 0; i < 6; i++) o.push(a + i * d); break;
+    case 1: d = 1 + rnd(9); a = d * 5 + rnd(30); for (let i = 0; i < 6; i++) o.push(a - i * d); break;
+    case 2: d = 2 + rnd(2); a = 1 + rnd(d === 2 ? 6 : 3); for (let i = 0; i < 6; i++){ o.push(a); a *= d; } break;
+    case 3: a = 1 + rnd(9); d = 1 + rnd(6); do { e = 1 + rnd(6); } while (e === d); for (let i = 0; i < 6; i++){ o.push(a); a += i % 2 ? e : d; } break;
+    case 4: a = 1 + rnd(9); d = 1 + rnd(2); for (let i = 0; i < 6; i++){ o.push(a); a += d * (i + 1); } break;
+    case 5: a = 1 + rnd(5); b = 1 + rnd(5); for (let i = 0; i < 6; i++){ o.push(a); [a, b] = [b, a + b]; } break;
+    case 6: a = 1 + rnd(20); b = 1 + rnd(20); d = 1 + rnd(5); do { e = 1 + rnd(5); } while (e === d); for (let i = 0; i < 7; i++) o.push(i % 2 ? b + (i - 1) / 2 * e : a + i / 2 * d); break;
+    default: d = rnd(2) ? 1 : -1; a = 2 + rnd(3); for (let i = 0; i < 6; i++){ o.push(a); a = a * 2 + d; }
+  }
+  return o;
+}
+function startSeries(lv){
+  R = {lv, total: 10, step: 0, res: [], cur: null, typed: '', open: false};
+  digitPad(d => {
+    if (!R.open) return;
+    R.typed += d;
+    entryCheck(String(R.cur[R.cur.length - 1]), R.typed, t => { $('ans').textContent = 'こたえ　' + t; }, seriesJudge);
+  });
+  drawSeries();
+}
+function seriesJudge(ok){
+  if (!R.open) return;
+  R.open = false; clearLimit(); R.res.push(ok);
+  $('ans').textContent = (ok ? 'こたえ　' : (R.typed ? R.typed + ' ではなく　' : '') + '正解は　') + R.cur[R.cur.length - 1];
+  const my = R;
+  mark(ok, () => setTimeout(() => { if (S && R === my){ R.step++; drawSeries(); } }, ok ? 0 : 900));
+}
+function drawSeries(){
+  const {lv, total, res} = R;
+  if (R.step >= total) return endRound(res.filter(Boolean).length, total);
+  const kinds = SERIES_LV[lv]; let q;
+  do { q = seriesMake(kinds[rnd(kinds.length)]); } while (R.cur && q.join() === R.cur.join());
+  R.cur = q; R.typed = ''; R.open = true;
+  $('stage').innerHTML = `<div class="prompt">${R.step + 1} / ${total}　<b>？</b>に入る数は</div><div class="problem small" style="font-size:${q.join('').length > 12 ? 20 : 26}px;padding-left:10px;padding-right:10px">${q.slice(0, -1).join('、')}、？</div><div class="prompt" id="ans">こたえ　</div>` + dotsHtml(res, total) + '<div class="mark"></div>';
+  startLimit(SERIES_SEC[lv], () => seriesJudge(false));
+}
+
+/* ---------- ひろい出し（言われた字を全部押す） ---------- */
+/* 段ごとの [1辺のマス数, 探す字の種類, 秒] */
+const PICK_LV = [null, [4,1,6],[5,1,7],[5,1,5.5],[6,1,7],[6,2,9],[6,2,7.5],[7,2,9],[7,2,7.5]];
+const PICK_KANA = 'あおめぬねれわはほけにたなさきちらろるつう';
+function startPick(lv){ R = {lv, boards: 3, b: 0, done: 0, err: 0, all: 0}; $('controls').innerHTML = ''; nextPick(); }
+function nextPick(){
+  const my = R, [n, kinds, sec] = PICK_LV[R.lv];
+  if (R.b >= R.boards) return endRound(Math.max(0, R.done - R.err), R.all);
+  const pool = shuffle(PICK_KANA.split('')), tg = pool.slice(0, kinds), rest = pool.slice(kinds, kinds + 9);
+  const nt = Math.max(2, Math.round(n * n / 6)) + rnd(2), cells = [];
+  for (let i = 0; i < n * n; i++) cells.push(i < nt ? tg[i % kinds] : rest[rnd(rest.length)]);
+  shuffle(cells); R.all += nt;
+  $('stage').innerHTML = `<div class="prompt">${R.b + 1} / ${R.boards}　<b>${tg.join('と')}</b>を全部押す</div><div class="cells" id="cells" style="grid-template-columns:repeat(${n},1fr);gap:${n > 4 ? 4 : 8}px"></div><div class="mark"></div>`;
+  let left = nt, over = false;
+  const finish = ok => {
+    if (over) return; over = true; clearLimit();
+    for (const b of document.querySelectorAll('#cells button')) if (tg.includes(b.textContent) && !b.classList.contains('hit')) b.classList.add('miss');
+    mark(ok, () => setTimeout(() => { if (S && R === my){ R.b++; nextPick(); } }, ok ? 0 : 700));
+  };
+  for (const ch of cells){
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = ch;
+    b.style.fontSize = (n <= 4 ? 28 : n === 5 ? 23 : n === 6 ? 20 : 17) + 'px'; b.style.padding = '0';
+    b.addEventListener('click', () => {
+      if (over || locked || b.classList.contains('hit')) return;
+      if (!tg.includes(ch)){ R.err++; beep(false); b.classList.add('miss'); setTimeout(() => b.classList.remove('miss'), 300); return; }
+      b.classList.add('hit'); R.done++; left--;
+      if (!left) finish(true); else beep(true);
+    });
+    $('cells').appendChild(b);
+  }
+  startLimit(sec, () => finish(false));
+}
+
+/* ---------- あわせ算（足して言われた数になる2つを消す） ---------- */
+/* 段ごとの [組の数, 列の数, 合わせる数の種類(0=10, 1=11〜18, 2=30〜99), 秒] */
+const TEN_LV = [null, [6,4,0,14],[8,4,0,15],[8,4,0,11],[8,4,1,15],[10,5,1,17],[10,5,1,13],[10,5,2,22],[12,6,2,22]];
+function startTen(lv){ R = {lv, boards: 2, b: 0, done: 0, err: 0}; $('controls').innerHTML = ''; nextTen(); }
+function nextTen(){
+  const my = R, [np, cols, kind, sec] = TEN_LV[R.lv];
+  if (R.b >= R.boards) return endRound(Math.max(0, R.done - R.err), np * R.boards);
+  const T = kind === 0 ? 10 : kind === 1 ? 11 + rnd(8) : 30 + rnd(70), lo = kind === 0 ? 1 : kind === 1 ? Math.max(2, T - 9) : 11, hi = kind === 0 ? 9 : kind === 1 ? Math.min(9, T - 2) : T - 11, nums = [];
+  for (let i = 0; i < np; i++){ const a = lo + rnd(hi - lo + 1); nums.push(a, T - a); }
+  shuffle(nums);
+  $('stage').innerHTML = `<div class="prompt">${R.b + 1} / ${R.boards}　足して<b>${T}</b>になる2つを押す</div><div class="cells" id="cells" style="grid-template-columns:repeat(${cols},1fr);gap:${cols > 4 ? 5 : 8}px"></div><div class="mark"></div>`;
+  let left = np, over = false, first = null;
+  const finish = ok => {
+    if (over) return; over = true; clearLimit();
+    mark(ok, () => { if (S && R === my){ R.b++; nextTen(); } });
+  };
+  for (const v of nums){
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = v;
+    b.style.fontSize = (cols <= 4 ? 28 : cols === 5 ? 22 : 18) + 'px'; b.style.padding = '0';
+    b.addEventListener('click', () => {
+      if (over || locked || b.classList.contains('blank')) return;
+      if (first === b){ b.classList.remove('lit'); first = null; return; }
+      if (!first){ first = b; b.classList.add('lit'); return; }
+      const a = first; first = null; a.classList.remove('lit');
+      if (+a.textContent + v !== T){ R.err++; beep(false); b.classList.add('miss'); setTimeout(() => b.classList.remove('miss'), 300); return; }
+      for (const x of [a, b]){ x.classList.add('blank'); x.textContent = ''; x.disabled = true; }
+      R.done++; left--;
+      if (!left) finish(true); else beep(true);
+    });
+    $('cells').appendChild(b);
+  }
+  startLimit(sec, () => finish(false));
 }
 
 /* ---------- 記録を預けてそろえる ----------
