@@ -132,6 +132,9 @@ button:focus-visible{outline:3px solid var(--pencil);outline-offset:2px}
 .ball.num{background:var(--card);color:var(--ink);font-family:var(--display);font-size:17px;display:grid;place-items:center}
 .ball.num.lit{background:var(--marker)}
 .ball.num.miss{background:var(--pencil);color:#fff}
+.gl{width:1em;height:1em;vertical-align:-.14em}
+.tally .box b .gl{width:1.7em;height:1.7em}
+.gl path{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .problem.frame{width:130px;height:130px;min-width:0;padding:0;display:grid;place-items:center}
 .problem.frame.round{border-radius:50%}
 .big.two-line{font-size:17px;line-height:1.25;height:64px}
@@ -420,6 +423,29 @@ function startLimit(sec, onTimeout){
   limitTimer = setTimeout(() => { limitTimer = null; if (S && R === my && !locked) onTimeout(); }, sec * 1000);
 }
 
+/* 覚える記号。●や▲のような呼び名のある形だと言葉で覚えられてしまうので、
+   3×3の点を5本の線でつないだ、名前のつけにくい形をその回ごとに作る。たがいに線が2本までしか重ならないものを選ぶ */
+function makeGlyphs(n){
+  const out = [], sets = []; let tries = 0;
+  while (out.length < n){
+    let pt = rnd(9), guard = 0; const ed = new Set();
+    while (ed.size < 5 && guard++ < 80){
+      const x = pt % 3, y = (pt - x) / 3, nx = x + rnd(3) - 1, ny = y + rnd(3) - 1, q = ny * 3 + nx;
+      if (nx < 0 || ny < 0 || nx > 2 || ny > 2 || q === pt) continue;
+      ed.add(Math.min(pt, q) + '-' + Math.max(pt, q)); pt = q;
+    }
+    if (ed.size < 5) continue;
+    const lim = ++tries > 600 ? 3 : 2;
+    if (sets.some(z => [...ed].filter(e => z.has(e)).length > lim)) continue;
+    sets.push(ed);
+    out.push('<svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="' + [...ed].map(e => {
+      const [a, b] = e.split('-').map(Number);
+      return `M${4 + a % 3 * 8} ${4 + Math.floor(a / 3) * 8}L${4 + b % 3 * 8} ${4 + Math.floor(b / 3) * 8}`;
+    }).join('') + '"/></svg>');
+  }
+  return out;
+}
+
 /* 丸つけ */
 function mark(ok, then){
   locked = true; beep(ok);
@@ -580,7 +606,7 @@ function tapOrder(b, idx){
 
 /* ---------- おなじ記号（一致のNバック） ---------- */
 function startSym(n){
-  const total = 15, SY = ['●','▲','■','◆','★','✚'], seq = [];
+  const total = 15, SY = makeGlyphs(6), seq = [];
   for (let i = 0; i < total + n; i++){
     if (i >= n && Math.random() < 0.4) seq.push(seq[i - n]);
     else {
@@ -623,8 +649,8 @@ async function nextSwap(){
   $('stage').innerHTML = `<div class="prompt" id="op">${t > 1 ? `印の札を${t}枚${distinct ? '、記号ごとに' : ''}` : '印のついた札を'}おぼえる</div><div class="swaprow" id="row"></div>` + dotsHtml(res, total) + '<div class="mark"></div>';
   const row = $('row'), cards = [];
   const targets = shuffle([...Array(c).keys()]).slice(0, t);
-  const syms = distinct ? shuffle(['★','●','▲','◆','✚']).slice(0, t) : targets.map(() => '★');
-  const reveal = on => targets.forEach((ci, k) => { cards[ci].classList.toggle('lit', on); cards[ci].textContent = on ? syms[k] : ''; });
+  const syms = distinct ? makeGlyphs(t) : targets.map(() => '★');
+  const reveal = on => targets.forEach((ci, k) => { cards[ci].classList.toggle('lit', on); cards[ci].innerHTML = on ? syms[k] : ''; });
   const picked = new Set();
   let ready = false, q = 0;
   const finish = ok => {
@@ -639,7 +665,7 @@ async function nextSwap(){
       if (distinct){
         if (b.classList.contains('lit')) return;
         if (b !== cards[targets[q]]){ b.classList.add('miss'); return finish(false); }
-        b.classList.add('lit'); b.textContent = syms[q]; q++;
+        b.classList.add('lit'); b.innerHTML = syms[q]; q++;
         if (q === t) return finish(true);
         beep(true); $('op').innerHTML = `<b>${syms[q]}</b> の札はどれ？`;
         return;
@@ -676,7 +702,7 @@ async function nextSwap(){
 
 /* ---------- ペアめくり ---------- */
 function startPair(k){
-  const SY = shuffle(['●','▲','■','◆','★','✚','♪','☂','☀','♣']).slice(0, k), deck = shuffle(SY.concat(SY));
+  const SY = makeGlyphs(k), deck = shuffle(SY.concat(SY));
   const my = R = {k, turns: 0, found: 0, open: []};
   $('stage').innerHTML = `<div class="prompt" id="op">同じ記号を2枚そろえる</div><div class="cells" id="cells" style="grid-template-columns:repeat(${deck.length > 12 ? 5 : 4},1fr)"></div><div class="mark"></div>`;
   const cells = $('cells');
@@ -684,7 +710,7 @@ function startPair(k){
     const b = document.createElement('button'); b.type = 'button'; b.className = 'back'; b.dataset.s = s;
     b.addEventListener('click', () => {
       if (locked || R !== my || !b.classList.contains('back') || R.open.length >= 2) return;
-      b.classList.remove('back'); b.textContent = s; R.open.push(b);
+      b.classList.remove('back'); b.innerHTML = s; R.open.push(b);
       if (R.open.length < 2) return;
       R.turns++; $('op').textContent = `${R.turns}回め（${k * 2}回以内が目安）`;
       const [x, y] = R.open;
@@ -850,7 +876,7 @@ async function nextTally(){
   if (R.trial >= total) return endRound(res.filter(Boolean).length, total);
   const alive = () => S && R === my && R.trial === myTrial;
   const next = () => { if (alive()){ R.trial++; nextTally(); } };
-  const [nb, nu] = TALLY_LV[lv], names = ['●','▲','■','◆','★'].slice(0, nb), vals = names.map(() => 1 + rnd(5));
+  const [nb, nu] = TALLY_LV[lv], names = makeGlyphs(nb), vals = names.map(() => 1 + rnd(5));
   $('controls').innerHTML = '';
   $('stage').innerHTML = '<div class="prompt" id="op">はじめの数をおぼえる</div><div class="tally" id="tl">' +
     names.map((n, i) => `<div class="box"><b>${n}</b><span>${vals[i]}</span></div>`).join('') +
@@ -865,7 +891,7 @@ async function nextTally(){
     let i; do { i = rnd(nb); } while (nb > 1 && i === last); last = i;
     const ds = [-3,-2,-1,1,2,3].filter(d => vals[i] + d >= 0 && vals[i] + d <= 9), d = ds[rnd(ds.length)];
     vals[i] += d;
-    up.textContent = `${names[i]} ${d > 0 ? '+' : '−'}${Math.abs(d)}`; await sleep(dur);
+    up.innerHTML = `${names[i]} ${d > 0 ? '+' : '−'}${Math.abs(d)}`; await sleep(dur);
     up.textContent = '\u00a0'; await sleep(250);
     if (!alive()) return;
   }
@@ -1697,7 +1723,7 @@ async function nextChange(){
   if (R.trial >= total) return endRound(res.filter(Boolean).length, total);
   const alive = () => S && R === my && R.trial === myTrial;
   const next = () => { if (alive()){ R.trial++; nextChange(); } };
-  const SY = ['●','▲','■','◆','★','✚'];
+  const SY = makeGlyphs(6);
   const pos = shuffle([...Array(16).keys()]).slice(0, k), sym = pos.map(() => SY[rnd(6)]), ci = rnd(k);
   let ns; do { ns = SY[rnd(6)]; } while (ns === sym[ci]);
   $('controls').innerHTML = '';
@@ -1707,12 +1733,12 @@ async function nextChange(){
     const b = document.createElement('button'); b.type = 'button'; const i = pos.indexOf(c);
     if (i < 0){ b.className = 'blank'; b.disabled = true; }
     else {
-      b.textContent = sym[i];
+      b.innerHTML = sym[i];
       b.addEventListener('click', () => {
         if (!ready || locked) return;
         ready = false; const ok = i === ci; res.push(ok);
         cells[pos[ci]].classList.add('hit'); if (!ok) b.classList.add('miss');
-        $('op').textContent = `黄色の札が ${sym[ci]} から ${ns} に変わった`;
+        $('op').innerHTML = `黄色の札が ${sym[ci]} から ${ns} に変わった`;
         mark(ok, () => setTimeout(next, ok ? 300 : 1300));
       });
     }
@@ -1721,7 +1747,7 @@ async function nextChange(){
   await sleep(700 + k * 220); if (!alive()) return;
   for (const c of pos) cells[c].classList.add('back');
   await sleep(900); if (!alive()) return;
-  pos.forEach((c, i) => { cells[c].classList.remove('back'); if (i === ci) cells[c].textContent = ns; });
+  pos.forEach((c, i) => { cells[c].classList.remove('back'); if (i === ci) cells[c].innerHTML = ns; });
   $('op').innerHTML = '<b>変わった札</b>を押す'; ready = true;
 }
 
