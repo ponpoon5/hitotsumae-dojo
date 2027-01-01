@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ひとつ前道場">
-<meta name="claude:search" content="スマホで遊ぶ5分間のワーキングメモリ訓練ゲーム。少し前に出た計算の答えや光ったマスを思い出して答えるNバック課題、耳で聞く計算、札の入れ替え追跡、ペアめくり、動く玉を目で追う課題、逆の順に答える課題、箱の中身を数え続ける課題、文を読みながらことばを覚える課題速く計算する課題、色と文字の食いちがいに答える課題、息抜きのパズルなど42種類があり、成績に応じて難しさが上下する。方眼ノートに赤鉛筆で丸つけをする見た目。脳トレ、Nバック、記憶力トレーニング。">
+<meta name="claude:search" content="スマホで遊ぶ5分間のワーキングメモリ訓練ゲーム。少し前に出た計算の答えや光ったマスを思い出して答えるNバック課題、耳で聞く計算、札の入れ替え追跡、ペアめくり、動く玉を目で追う課題、逆の順に答える課題、箱の中身を数え続ける課題、文を読みながらことばを覚える課題、速く計算する課題、色と文字の食いちがいに答える課題、息抜きのパズルなど42種類があり、成績に応じて難しさが上下する。方眼ノートに赤鉛筆で丸つけをする見た目。脳トレ、Nバック、記憶力トレーニング。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -378,6 +378,7 @@ function startRound(){
 }
 
 function endRound(correct, total){
+  if (!S) return;
   clearLimit(); S.running = false;
   const g = S.game, G = GAMES[g], lv = save.lv[g], acc = correct / total;
   let next = lv;
@@ -431,8 +432,8 @@ function startLimit(sec, onTimeout){
   limitTimer = setTimeout(() => { limitTimer = null; if (S && R === my && !locked) onTimeout(); }, sec * 1000);
 }
 
-/* 覚える記号。●や▲のような呼び名のある形だと言葉で覚えられてしまうので、
-   3×3の点を5本の線でつないだ、名前のつけにくい形をその回ごとに作る。たがいに線が2本までしか重ならないものを選ぶ */
+/* 名前のつけにくい形。3×3の点を5本の線でつないで、その回ごとに作る。いま使っているのは「形えらび」だけ
+   （ほかのゲームの記号は●や▲に戻した。線の形だと、かぞえ持ちなどが難しくなりすぎたため） */
 const GL_EDGES = (() => {
   const o = [];
   for (let a = 0; a < 9; a++) for (let b = a + 1; b < 9; b++)
@@ -475,9 +476,10 @@ function makeGlyphs(n){
 /* 丸つけ */
 function mark(ok, then){
   locked = true; beep(ok);
-  const m = document.querySelector('.mark');
+  const m = document.querySelector('.mark'), s = S, r = R;
   if (m){ m.textContent = ok ? '○' : '✕'; m.classList.add('show'); }
-  setTimeout(() => { if (m) m.classList.remove('show'); locked = false; then(); }, ok ? 260 : 480);
+  /* 中断したあとや、別のゲームを始めたあとには、続きを動かさない */
+  setTimeout(() => { if (m) m.classList.remove('show'); locked = false; if (S && S === s && R === r) then(); }, ok ? 260 : 480);
 }
 function dotsHtml(res, total){
   let h = '';
@@ -632,7 +634,7 @@ function tapOrder(b, idx){
 
 /* ---------- おなじ記号（一致のNバック） ---------- */
 function startSym(n){
-  const total = 15, SY = ['●','▲','■','◆','★','✚'], seq = [];
+  const total = 12 + 2 * n, SY = ['●','▲','■','◆','★','✚'], seq = [];
   for (let i = 0; i < total + n; i++){
     if (i >= n && Math.random() < 0.4) seq.push(seq[i - n]);
     else {
